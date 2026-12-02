@@ -363,12 +363,12 @@
   "hero": "w",
   "title": "Opera Oyunu: gelişim her şeydir",
   "opening": "Philidor Savunması",
-  "lesson": "Morphy'nin üç kuralı tek oyunda: hızlı gelişim, piyon yerine tempo, şah ortadaysa hatları aç. Siyah 17 hamle boyunca b8, f8 ve h8'deki taşlarını oyuna sokamadı.",
+  "lesson": "Morphy'nin üç kuralı tek oyunda: hızlı gelişim, piyon yerine tempo, şah ortadaysa hatları aç. Siyahın f8'deki fili ve h8'deki kalesi mat olana kadar hiç oynamadı.",
   "notes": {
    "5": "3...Bg4?! Fil birazdan f3'teki atla değişecek. Bu değişim beyaza tempo kazandırır.",
    "8": "5.Qxf3: Beyaz veziri tempoyla oyuna girdi. Vezir f7'ye bakıyor.",
-   "10": "6.Bc4: İki taş f7'ye bakıyor. Siyah 6...Nf6 ile vezirin yolunu kesmek zorunda.",
-   "12": "7.Qb3!: Vezir hem f7'ye hem b7'ye saldırıyor.",
+   "10": "6.Bc4: İki taş f7'ye bakıyor. Siyah 6...Nf6 ile vezirin yolunu kesti.",
+   "12": "7.Qb3!: Vezir fille aynı çaprazda f7'ye baskı yapıyor ve b7'ye saldırıyor.",
    "14": "8.Nc3: 8.Qxb7 bir piyon kazanırdı ama 8...Qb4+ ile vezirler değişir. Morphy piyonu değil gelişimi seçiyor.",
    "16": "9.Bg5: Fil f6'daki atı çiviliyor. Atın arkasında e7'de vezir var.",
    "17": "9...b5?: Siyah c4'teki fili kovalamak istiyor, ama b8'deki at ve f8'deki fil hâlâ yerinde.",
@@ -380,7 +380,7 @@
    "27": "14...Qe6: Siyah vezirini b3'teki vezire karşı çıkarıyor ve değişim umuyor.",
    "28": "15.Bxd7+: Fil kaleyi alıyor. 15...Nxd7 ile alması gerekiyor.",
    "30": "16.Qb8+!!: Vezir fedası. At b8'e çekiliyor ve d8 karesi savunmasız kalıyor.",
-   "32": "17.Rd8#: Mat. g5'teki fil e7'yi tutuyor. Siyahın b8, f8 ve h8'deki taşları oyuna hiç girmedi: gelişim farkının cezası."
+   "32": "17.Rd8#: Mat. g5'teki fil e7'yi tutuyor. Siyahın f8'deki fili ve h8'deki kalesi oyuna hiç girmedi: gelişim farkının cezası."
   },
   "guess": [
    18,
@@ -408,8 +408,8 @@
    "28": "15.fxe3: Materyal eşit, ama beyaz şahın etrafı açıldı.",
    "29": "15...Qd1+: Vezir şah çekerek içeri girdi. d1'i g4'teki fil koruyor.",
    "31": "16...Qf3+: Şah g1'e gitmek zorunda kaldı. h1'deki kale kendi şahının arkasında hapsoldu.",
-   "33": "17...Bh3!: f1 karesine ikinci baskı. Şimdilik c4'teki beyaz vezir f1'i tutuyor.",
-   "35": "18...Kf8: Beyaz vezir c4'ten ayrılınca f1'in savunucusu kalmadı. Tehdit 19...Qf1#. Beyaz terk etti."
+   "33": "17...Bh3!: Tehdit 18...Qg2#. g2'ye vezir ve fil birlikte saldırıyor, h1'deki kale de kendi şahının arkasında hapsoldu.",
+   "35": "18...Kf8: Şah kaçtı. Hem ...Qg2# hem ...Qf1# tehdidi duruyor. Beyaz terk etti."
   },
   "guess": [
    9,
@@ -496,10 +496,10 @@
   "opening": "Dört At Oyunu",
   "lesson": "Morphy, beyaz şahın tek savunucusu olan f3'teki fili veziriyle aldı. Açılan g sütunu ve beyaz karelerdeki fil, vezirden daha değerliydi. Fedadan önce say: rakip şahın yanında kaç savunucu var, sen kaç taşla saldırıyorsun?",
   "notes": {
-   "11": "6...Re8: Morphy e5'teki atı hemen geri almıyor. Kale önce e sütununa geliyor.",
+   "11": "6...Re8: Morphy piyonu hemen geri almıyor. Kale önce e sütununa geliyor.",
    "13": "7...dxc6: Taş geri alındı ve c8'deki filin yolu açıldı.",
    "17": "9...Nxe4: Piyon da geri alındı, materyal eşit.",
-   "23": "12...Qd3!: Vezir d3'e yerleşiyor. Beyazın d piyonu ilerleyemiyor, c1'deki fil ve a1'deki kale oyuna giremiyor.",
+   "23": "12...Qd3!: Vezir d3'e yerleşiyor. Beyazın d piyonu ilerleyemiyor, c1'deki fil oyuna giremiyor.",
    "33": "17...Qxf3!!: Vezir fedası. f3'teki fil beyaz şahın tek savunucusuydu.",
    "34": "18.gxf3: Beyaz veziri aldı, ama g sütunu açıldı.",
    "35": "18...Rg6+: Kale açılan sütundan şah çekiyor.",
@@ -538,7 +538,7 @@
    "39": "20...Qa1+: Şah çekmeye devam.",
    "43": "22...Bxb4!: Fil de feda ediliyor, b sütunu açılıyor.",
    "45": "23...Rxb4+: Kale b sütunundan şah çekiyor.",
-   "47": "24...Qxb4+: Vezirler değişti, siyahın saldırısı sürüyor.",
+   "47": "24...Qxb4+: Beyaz veziri kaleye karşılık verdi. Siyahın veziri tahtada kaldı ve şah çekmeye devam ediyor.",
    "49": "25...e3!: Piyon fedası. e4 karesi boşalıyor, c8'deki fil f5'ten şah çekebilecek.",
    "51": "26...Bf5+: Fil şahla oyuna giriyor.",
    "57": "29...Qb1+: Bird terk etti."

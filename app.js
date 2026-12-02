@@ -446,7 +446,7 @@ function viewTalList() {
   const g = DATA.gameById["morphy-isouard-1858"]; const ch = new Chess(); for (let i = 0; i <= 32; i++) ch.move(g.moves[i]);
   const h = ch.history({ verbose: true }), lm = h[h.length - 1];
   setBoard({ chess: ch, orient: "w", movable: null, last: [lm.from, lm.to] });
-  caption("Opera Oyunu, Morphy 1858: 17.Rd8#. Siyahın b8, f8 ve h8'deki taşları hiç oynamadı.");
+  caption("Opera Oyunu, Morphy 1858: 17.Rd8#. Siyahın f8'deki fili ve h8'deki kalesi hiç oynamadı.");
 }
 function viewGame(id, guessMode, onDone) {
   const g = DATA.gameById[id]; if (!g) return viewTalList();

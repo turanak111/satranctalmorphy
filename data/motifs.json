@@ -3,7 +3,7 @@
     "id": "develop",
     "name": "Gelişim Farkını Cezalandır",
     "short": "Morphy'nin silahı: rakibin taşları evdeyken saldır.",
-    "explain": "Rakibin iki ya da daha fazla küçük taşı hâlâ başlangıç karesindeyse, sende fazladan taş varmış gibi oynarsın. 1500 seviyesinde oyunların çoğu bu farkla kazanılır. Morphy'nin Opera Oyunu'nda siyahın b8'deki atı ve f8'deki fili mat olana kadar oyuna girmedi.",
+    "explain": "Rakibin iki ya da daha fazla küçük taşı hâlâ başlangıç karesindeyse, sende fazladan taş varmış gibi oynarsın. 1500 seviyesinde oyunların çoğu bu farkla kazanılır. Morphy'nin Opera Oyunu'nda siyahın f8'deki fili ve h8'deki kalesi mat olana kadar hiç oynamadı.",
     "signs": [
       "Rakibin en az iki küçük taşı başlangıç karesinde",
       "Senin taşların gelişmiş, şahın güvende",

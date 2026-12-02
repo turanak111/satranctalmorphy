@@ -157,7 +157,7 @@ function caption(t) { $("#bcap").textContent = t || ""; }
 // ================= Görünüm altyapısı =================
 const view = $("#view"), stage = $("#stage");
 let token = 0; // eski oturumların zamanlayıcılarını iptal etmek için
-function show(html, { board = true, first = false } = {}) { token++; stage.classList.toggle("noboard", !board); stage.classList.toggle("vfirst", first); view.innerHTML = html; caption(""); return token; }
+function show(html, { board = true, first = false } = {}) { token++; stage.classList.toggle("noboard", !board); stage.classList.toggle("vfirst", first); view.innerHTML = html; if (board && !first && window.innerWidth < 900) window.scrollTo({ top: 0 }); caption(""); return token; }
 function phaseOf(n) { return (DATA.plan.phases || []).find(p => n >= p.weeks[0] && n <= p.weeks[1]) || null; }
 const heroName = g => g.kind === "tal" ? "Tal" : g.kind === "morphy" ? "Morphy" : "Usta";
 const heroGen = g => g.kind === "tal" ? "Tal'ın" : g.kind === "morphy" ? "Morphy'nin" : "Ustanın";

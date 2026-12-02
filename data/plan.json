@@ -1,0 +1,295 @@
+{
+ "daily": [
+  {
+   "id": "warm",
+   "min": 3,
+   "name": "Isınma",
+   "what": "Hızlı mat bulmacaları. Hız değil, temiz görmek."
+  },
+  {
+   "id": "motif",
+   "min": 12,
+   "name": "Haftanın motifi",
+   "what": "5–6 saldırı bulmacası. Hamleyi yapmadan önce hattın tamamını kafanda bitir."
+  },
+  {
+   "id": "tal",
+   "min": 5,
+   "name": "Ustanın hamlesini bul",
+   "what": "Haftanın oyununda kritik anlarda ustanın hamlesini tahmin et."
+  },
+  {
+   "id": "open",
+   "min": 5,
+   "name": "Açılış drili",
+   "what": "Haftanın açılış hattını tahtada oyna, saldırı haritasına bak, 'planı bul' testini çöz."
+  }
+ ],
+ "rules": [
+  "Haftada 3–5 rapid oyna. Tercihen 15+10: hesap yapacak zamanın olsun.",
+  "Her oyundan sonra 5 dakika: önce kendin analiz et, sonra motora bak. En büyük hatayı Hata Günlüğü'ne yaz.",
+  "Bir oyun kaybettiysen hemen yenisini açma. Bir bulmaca çöz, sonra oyna.",
+  "Haftanın repertuvar hattını o hafta en az 2 oyunda dene."
+ ],
+ "ritual": {
+  "every": [
+   "Rakibim son hamlede neyi tehdit ediyor?",
+   "Şahlar, almalar, tehditler: önce benim, sonra onun",
+   "Bu hamleyi yapınca hangi taşım korumasız kalıyor?"
+  ],
+  "sac": [
+   "Rakip şahının çevresine kaç taşım saldırıyor, kaç taşı savunuyor?",
+   "Rakibin en iyi savunması ne? Onu oynadığımda hâlâ saldırım var mı?",
+   "Olmazsa en kötü ihtimal ne: sürekli şah mı, kaybedilen bir oyun mu?"
+  ]
+ },
+ "weeks": [
+  {
+   "n": 1,
+   "title": "Morphy 1: hızlı gelişim",
+   "focus": "Morphy'nin birinci kuralı. Gelişimde geri kalan rakibi cezalandır, arka sıra matını gör.",
+   "motifs": [
+    "develop",
+    "backrank"
+   ],
+   "openings": [
+    "evans"
+   ],
+   "game": "morphy-isouard-1858",
+   "goals": [
+    "Her oyunda 10. hamleye kadar küçük taşlarını geliştir ve rok yap",
+    "Evans ana hattını ezberle"
+   ]
+  },
+  {
+   "n": 2,
+   "title": "f7 / f2 ve mat resimleri",
+   "focus": "Açılışın en zayıf karesi ve saldırganın sözlüğü: Anastasia, Arap, boğulmuş mat.",
+   "motifs": [
+    "f7",
+    "patterns"
+   ],
+   "openings": [
+    "twoKnW",
+    "twoKnB"
+   ],
+   "game": "lichtenhein-morphy-1857",
+   "goals": [
+    "Fried Liver ve 5...Na5 hatlarını öğren",
+    "Siyah repertuvar: İki At"
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Ortada kalan şah",
+   "focus": "Rakip rok yapmadıysa e ve d sütunlarını aç. Morphy'nin ikinci kuralı.",
+   "motifs": [
+    "center",
+    "f7"
+   ],
+   "openings": [
+    "evans",
+    "twoKnW"
+   ],
+   "game": "morphy-bird-1858",
+   "goals": [
+    "Rok yapmamış bir rakibe karşı merkezi açmayı dene",
+    "'Ortada Kalan Şah' bulmacalarında %70"
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Piyon değil, tempo",
+   "focus": "Rakip piyon kaparken sen geliş. Vezirini erken çıkaran rakibi tempoyla kovala.",
+   "motifs": [
+    "develop",
+    "defender"
+   ],
+   "openings": [
+    "scandi",
+    "frenchAdv"
+   ],
+   "game": "morphy-anderssen-1858",
+   "goals": [
+    "Bir oyunda gelişim için bilerek piyon ver",
+    "İskandinav'da vezire saldırarak gelişmeyi uygula"
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Vezir fedası",
+   "focus": "Matı görüyorsan en büyük taşını ver. Önce zorunlu hamleleri sırala.",
+   "motifs": [
+    "queen",
+    "patterns"
+   ],
+   "openings": [
+    "twoKnB",
+    "evans"
+   ],
+   "game": "paulsen-morphy-1857",
+   "goals": [
+    "Vezir fedası bulmacalarında bütün zorunlu hamleleri sırala"
+   ]
+  },
+  {
+   "n": 6,
+   "title": "Morphy'den Tal'a: rok yapmış şah",
+   "focus": "Rakip rok yaptıysa saldırı değişir. Yunan hediyesi ve hat açan fedalar.",
+   "motifs": [
+    "greek",
+    "center"
+   ],
+   "openings": [
+    "frenchAdv",
+    "twoKnB"
+   ],
+   "game": "bird-morphy-1858",
+   "goals": [
+    "Yunan hediyesinin şartlarını ezberden say",
+    "Morphy dönemini değerlendir: puan grafiğine bak"
+   ]
+  },
+  {
+   "n": 7,
+   "title": "h sütunu",
+   "focus": "Sütunu aç, kaleyi ikile, şah çekerek gir.",
+   "motifs": [
+    "hfile",
+    "greek"
+   ],
+   "openings": [
+    "grandPrix"
+   ],
+   "game": "tal-botvinnik-1960",
+   "goals": [
+    "Grand Prix'te Qe1–h4 manevrasını oyunda uygula"
+   ]
+  },
+  {
+   "n": 8,
+   "title": "Piyon fırtınası",
+   "focus": "Karşılıklı rokta g ve h piyonlarıyla yarış.",
+   "motifs": [
+    "storm",
+    "hfile"
+   ],
+   "openings": [
+    "grandPrix",
+    "kid"
+   ],
+   "game": "tal-larsen-1965",
+   "goals": [
+    "Karşılıklı rok yapılan bir oyunda piyon fırtınası dene",
+    "Şah Hint Mar del Plata hattı"
+   ]
+  },
+  {
+   "n": 9,
+   "title": "Savunucuyu yok et, at fedaları",
+   "focus": "Şahın bekçisini bul. Nd5, Nf5, Nxf7: hat açan atlar.",
+   "motifs": [
+    "knight",
+    "defender"
+   ],
+   "openings": [
+    "kid",
+    "caroAdv"
+   ],
+   "game": "botvinnik-tal-1960",
+   "goals": [
+    "Her oyunda rakip şahın bekçisini adıyla söyle",
+    "Caro-Kann İlerleme g4 hattı"
+   ]
+  },
+  {
+   "n": 10,
+   "title": "Değişim fedası ve fil çifti",
+   "focus": "Kaleyi ver, yapıyı boz. İki fille çapraz ateş.",
+   "motifs": [
+    "exchange",
+    "bishops"
+   ],
+   "openings": [
+    "pirc",
+    "scandi"
+   ],
+   "game": "spassky-tal-1973",
+   "goals": [
+    "Bir oyunda bilinçli değişim fedası düşün (yapmasan da)"
+   ]
+  },
+  {
+   "n": 11,
+   "title": "Spekülatif fedalar",
+   "focus": "Hesaplayamadığın fedayı kontrol listesiyle değerlendir.",
+   "motifs": [
+    "spec",
+    "knight"
+   ],
+   "openings": [
+    "grandPrix",
+    "kid"
+   ],
+   "game": "tal-smyslov-1959",
+   "goals": [
+    "Fedadan önce 3 soruyu her zaman sor",
+    "Hata Günlüğü'nde 'feda' etiketli satırları gözden geçir"
+   ]
+  },
+  {
+   "n": 12,
+   "title": "Saldırıyı bitir, kendi şahını koru",
+   "focus": "Kazanılmış saldırıyı sonuca çevir. Rakibin saldırısında soğukkanlı ol.",
+   "motifs": [
+    "defender",
+    "backrank",
+    "queen"
+   ],
+   "openings": [
+    "evans",
+    "twoKnB",
+    "kid"
+   ],
+   "game": "tal-hecht-1962",
+   "goals": [
+    "Tüm repertuvarı bir kez tekrar et",
+    "12 haftanın puan grafiğine bak, yeni hedef koy"
+   ]
+  }
+ ],
+ "phases": [
+  {
+   "id": "morphy",
+   "weeks": [
+    1,
+    6
+   ],
+   "name": "Morphy dönemi",
+   "desc": "Hızlı gelişim, açık hatlar, rok yapmamış şaha saldırı. 1500 civarında oyunların çoğu bu temel kurallarla kazanılır."
+  },
+  {
+   "id": "tal",
+   "weeks": [
+    7,
+    12
+   ],
+   "name": "Tal dönemi",
+   "desc": "Rok yapmış şaha saldırı: piyon fırtınası, h sütunu, at ve değişim fedaları, spekülatif fedalar."
+  }
+ ],
+ "morphyRules": [
+  {
+   "t": "Önce geliş",
+   "d": "Açılışta her taşı bir kez oynat, aynı taşı iki kez oynatma. Vezirini erken çıkarma. 10. hamlede küçük taşların ve şahın hazır olsun."
+  },
+  {
+   "t": "Gelişimde öndeysen merkezi aç",
+   "d": "Taşların hazırsa ve rakibin değilse piyonları değiş, sütunları aç. Kapalı pozisyon gelişim farkını boşa harcar."
+  },
+  {
+   "t": "Piyon kapma, tempo kazan",
+   "d": "Açılışta piyon almak için taş geri çekiyorsan dur. Bir piyon, rakibe verdiğin iki tempodan ucuzdur. Gambit oyna, gambiti kabul eden rakibi cezalandır."
+  }
+ ]
+}

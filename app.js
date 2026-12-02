@@ -1,0 +1,675 @@
+{
+// ================= Yardımcılar =================
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const FILES = "abcdefgh";
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const today = () => ymd(new Date());
+const parseDay = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return ymd(d); };
+const daysBetween = (a, b) => Math.round((parseDay(b) - parseDay(a)) / 864e5);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shuffle = (a, seed = 1) => { a = [...a]; let s = seed % 2147483647 || 7; for (let i = a.length - 1; i > 0; i--) { s = s * 16807 % 2147483647; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const daySeed = () => Number(today().replace(/-/g, ""));
+
+const THEME_TR = { mate: "Mat", mateIn1: "1 hamlede mat", mateIn2: "2 hamlede mat", mateIn3: "3 hamlede mat", mateIn4: "4 hamlede mat", mateIn5: "5+ hamlede mat", sacrifice: "Feda", kingsideAttack: "Şah kanadı saldırısı", queensideAttack: "Vezir kanadı saldırısı", attackingF2F7: "f2/f7 saldırısı", fork: "Çatal", pin: "Çivi", skewer: "Şiş", discoveredAttack: "Açarak saldırı", doubleCheck: "Çifte şah", deflection: "Saptırma", attraction: "Çekme", capturingDefender: "Savunanı alma", clearance: "Hat açma", backRankMate: "Arka sıra matı", smotheredMate: "Boğulmuş mat", anastasiaMate: "Anastasia matı", arabianMate: "Arap matı", hookMate: "Kanca matı", doubleBishopMate: "Çift fil matı", bodenMate: "Boden matı", dovetailMate: "Kırlangıç matı", hangingPiece: "Korumasız taş", quietMove: "Sessiz hamle", defensiveMove: "Savunma hamlesi", exposedKing: "Açık şah", trappedPiece: "Kapana kısılan taş", intermezzo: "Ara hamle", xRayAttack: "X-ışını", promotion: "Terfi", advancedPawn: "İleri piyon", interference: "Araya girme", zugzwang: "Zugzwang", rookEndgame: "Kale oyunsonu", enPassant: "Geçerken alma", castling: "Rok", underPromotion: "Alt terfi" };
+
+// ================= Durum ve kayıt =================
+const BLANK = () => ({ v: 1, t: 0, start: today(), weekOverride: null, srs: {}, done: {}, guesses: {}, lines: {}, quiz: {}, log: [], ratings: [{ d: today(), r: 1450 }] });
+let S = BLANK();
+let store = { db: null, ref: null, mode: "yerel" };
+const LS = "tal-akademisi-v1";
+function loadLocal() { try { const j = JSON.parse(localStorage.getItem(LS) || "null"); if (j && j.v) return j; } catch (e) {} return null; }
+let saveTimer = null, saving = false, dirty = false;
+function save() {
+  S.t = Date.now();
+  try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
+  dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 1500);
+}
+async function flush() {
+  if (!store.ref || saving || !dirty) return;
+  saving = true; dirty = false;
+  try { await store.ref.set(JSON.parse(JSON.stringify(S))); }
+  catch (e) { if (e && e.code === "invalid_argument") { store.ref = null; store.mode = "yerel"; renderChips(); } else dirty = true; }
+  saving = false; if (dirty) saveTimer = setTimeout(flush, 1500);
+}
+async function initStore() {
+  const local = loadLocal(); if (local) S = { ...BLANK(), ...local };
+  try {
+    if (!window.claude || !window.claude.use) return;
+    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    if (!db || !user) return;
+    const id = await user.id(); if (!id) return;
+    const ref = db.collection("data/users/" + id).doc("state");
+    const snap = await Promise.race([ref.get(), sleep(10000).then(() => null)]);
+    if (!snap) return;
+    store = { db, ref, mode: "bulut" };
+    const sn = $("#savenote"); if (sn) sn.textContent = "İlerlemen claude.ai hesabına kaydedilir, başkası göremez.";
+    const remote = snap.exists ? snap.data() : null;
+    if (remote && (!local || (remote.t || 0) > (local.t || 0))) { S = { ...BLANK(), ...JSON.parse(JSON.stringify(remote)) }; try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} route(); }
+    else if (local) { dirty = true; flush(); }
+    renderChips();
+  } catch (e) { /* bulut yoksa yerel çalış */ }
+}
+
+// ================= Veri =================
+let DATA = null;
+async function loadData() {
+  const names = ["puzzles", "games", "repertoire", "motifs", "plan"];
+  let done = 0; const out = {};
+  await Promise.all(names.map(async n => { const r = await fetch("data/" + n + ".json"); out[n] = await r.json(); done++; const lp = $("#lp"); if (lp) lp.style.width = (done / names.length * 100) + "%"; }));
+  out.gameById = Object.fromEntries(out.games.map(g => [g.id, g]));
+  out.openingById = Object.fromEntries(out.repertoire.openings.map(o => [o.id, o]));
+  out.motifById = Object.fromEntries(out.motifs.map(m => [m.id, m]));
+  out.motifById.warmup = { id: "warmup", name: "Isınma matları", short: "1-2 hamlede matlar, 700–1300 puan.", explain: "Her antrenmanın ilk 3 dakikası. Amaç hız değil, mat resimlerini temiz görmek. Burada hata yapıyorsan zor bulmacalara geçmeden önce bunları tekrarla.", signs: ["Rakip şahın kaçış kareleri az", "Şah çekebilen bir taşın var"], steps: ["Önce bütün şahları say", "Her şah için rakibin bütün cevaplarını kontrol et", "Mat yoksa almalara bak"] };
+  return out;
+}
+
+// ================= Tahta =================
+const boardEl = $("#board");
+const B = { chess: null, orient: "w", movable: null, sel: null, last: null, marks: {}, arrows: [], hot: null, onMove: null, onSquare: null, drag: null };
+boardEl.innerHTML = '<div class="grid"></div><svg class="arrows" viewBox="0 0 800 800" aria-hidden="true"></svg>';
+const gridEl = $(".grid", boardEl), arrEl = $(".arrows", boardEl);
+function sqAt(r, c) { return B.orient === "w" ? FILES[c] + (8 - r) : FILES[7 - c] + (r + 1); }
+function sqXY(sq) { const f = FILES.indexOf(sq[0]), rk = +sq[1] - 1; return B.orient === "w" ? [f * 100 + 50, (7 - rk) * 100 + 50] : [(7 - f) * 100 + 50, rk * 100 + 50]; }
+function drawBoard() {
+  const ch = B.chess; let html = "";
+  const legal = B.sel && ch ? ch.moves({ square: B.sel, verbose: true }) : [];
+  const checkSq = ch && ch.in_check() ? findKing(ch, ch.turn()) : null;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const sq = sqAt(r, c), dark = (r + c) % 2 === 1, p = ch ? ch.get(sq) : null;
+    const cls = ["sq"]; if (dark) cls.push("d");
+    if (B.last && B.last.includes(sq)) cls.push("last");
+    if (B.sel === sq) cls.push("sel");
+    if (sq === checkSq) cls.push("chk");
+    if (B.marks[sq]) cls.push(B.marks[sq]);
+    if (B.hot === sq) cls.push("hot");
+    const lm = legal.find(m => m.to === sq); if (lm) cls.push(lm.captured ? "cap" : "dot");
+    let inner = p ? `<div class="pc" style="background-image:url(${PIECE_IMG[p.color + p.type]})"></div>` : "";
+    if (c === 0) inner += `<span class="co r">${sq[1]}</span>`;
+    if (r === 7) inner += `<span class="co f">${sq[0]}</span>`;
+    html += `<div class="${cls.join(" ")}" data-sq="${sq}">${inner}</div>`;
+  }
+  gridEl.innerHTML = html;
+  arrEl.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>` +
+    B.arrows.map((a, i) => {
+      const pts = a.path.map(sqXY);
+      const [x2, y2] = pts[pts.length - 1], [x1, y1] = pts[pts.length - 2];
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1, sx = x2 - (x2 - x1) / L * 30, sy = y2 - (y2 - y1) / L * 30;
+      const p2 = pts.slice(0, -1).concat([[sx, sy]]);
+      const col = a.on === false ? "rgba(200,16,46,.25)" : (a.color || "rgba(200,16,46,.82)");
+      const [bx, by] = pts[0];
+      return `<g style="color:${col}"><polyline points="${p2.map(p => p.join(",")).join(" ")}" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>` +
+        (a.n ? `<circle cx="${bx}" cy="${by}" r="20" fill="#c8102e"/><text x="${bx}" y="${by + 8}" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" font-family="Oswald,sans-serif">${a.n}</text>` : "") + `</g>`;
+    }).join("");
+}
+function findKing(ch, color) { for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const sq = FILES[c] + (8 - r), p = ch.get(sq); if (p && p.type === "k" && p.color === color) return sq; } return null; }
+function setBoard(o) { Object.assign(B, { sel: null, last: null, marks: {}, arrows: [], hot: null, onSquare: null }, o); drawBoard(); updateTurn(); }
+function updateTurn() {
+  const ch = B.chess, el = $("#bbar"); if (!ch) { el.innerHTML = ""; return; }
+  const w = ch.turn() === "w";
+  el.innerHTML = `<div class="turn"><i style="background:${w ? "#fff" : "#111"}"></i>${w ? "Beyaz" : "Siyah"} oynayacak</div><button class="btn sm" id="flip" type="button">Tahtayı çevir</button>`;
+  $("#flip").onclick = () => { B.orient = B.orient === "w" ? "b" : "w"; drawBoard(); };
+}
+function canPick(sq) { const p = B.chess && B.chess.get(sq); return p && B.movable && p.color === B.movable && B.chess.turn() === B.movable; }
+function tryMove(from, to) {
+  if (!B.onMove) return false;
+  const legal = B.chess.moves({ square: from, verbose: true }).find(m => m.to === to);
+  if (!legal) return false;
+  B.sel = null; drawBoard();
+  B.onMove(from, to, legal);
+  return true;
+}
+function squareFromPoint(x, y) { const el = document.elementFromPoint(x, y); const s = el && el.closest && el.closest(".sq"); return s && boardEl.contains(s) ? s.dataset.sq : null; }
+boardEl.addEventListener("pointerdown", e => {
+  const s = e.target.closest(".sq"); if (!s) return; const sq = s.dataset.sq;
+  if (B.onSquare) { B.onSquare(sq); return; }
+  if (B.sel && B.sel !== sq && tryMove(B.sel, sq)) return;
+  if (canPick(sq)) {
+    B.sel = sq; drawBoard();
+    const p = B.chess.get(sq), size = boardEl.clientWidth / 8;
+    const g = document.createElement("div"); g.className = "ghost";
+    g.style.cssText = `width:${size}px;height:${size}px;background-image:url(${PIECE_IMG[p.color + p.type]});left:${e.clientX - size / 2}px;top:${e.clientY - size / 2}px;opacity:0`;
+    document.body.appendChild(g);
+    B.drag = { from: sq, g, size, moved: false };
+    boardEl.setPointerCapture(e.pointerId);
+  } else if (B.sel) { B.sel = null; drawBoard(); }
+});
+boardEl.addEventListener("pointermove", e => {
+  const d = B.drag; if (!d) return;
+  d.moved = true; d.g.style.opacity = 1; d.g.style.left = (e.clientX - d.size / 2) + "px"; d.g.style.top = (e.clientY - d.size / 2) + "px";
+  const pc = gridEl.querySelector(`[data-sq="${d.from}"] .pc`); if (pc) pc.style.opacity = .25;
+});
+function endDrag(e) {
+  const d = B.drag; if (!d) return; B.drag = null; d.g.remove();
+  if (!d.moved) return;
+  const to = squareFromPoint(e.clientX, e.clientY);
+  if (!(to && to !== d.from && tryMove(d.from, to))) drawBoard();
+}
+boardEl.addEventListener("pointerup", endDrag);
+boardEl.addEventListener("pointercancel", e => { if (B.drag) { B.drag.g.remove(); B.drag = null; drawBoard(); } });
+function shake() { boardEl.classList.remove("shake"); void boardEl.offsetWidth; boardEl.classList.add("shake"); }
+function uciOf(m) { return m.from + m.to + (m.promotion || ""); }
+function caption(t) { $("#bcap").textContent = t || ""; }
+
+// ================= Görünüm altyapısı =================
+const view = $("#view"), stage = $("#stage");
+let token = 0; // eski oturumların zamanlayıcılarını iptal etmek için
+function show(html, { board = true, first = false } = {}) { token++; stage.classList.toggle("noboard", !board); stage.classList.toggle("vfirst", first); view.innerHTML = html; caption(""); return token; }
+function phaseOf(n) { return (DATA.plan.phases || []).find(p => n >= p.weeks[0] && n <= p.weeks[1]) || null; }
+const heroName = g => g.kind === "tal" ? "Tal" : g.kind === "morphy" ? "Morphy" : "Usta";
+const heroGen = g => g.kind === "tal" ? "Tal'ın" : g.kind === "morphy" ? "Morphy'nin" : "Ustanın";
+function morphyRulesHtml() { return `<ol class="lst rules">${(DATA.plan.morphyRules || []).map(r => `<li><b>${esc(r.t)}.</b> ${esc(r.d)}</li>`).join("")}</ol>`; }
+function curWeek() { if (S.weekOverride) return S.weekOverride; return Math.min(12, Math.max(1, Math.floor(daysBetween(S.start, today()) / 7) + 1)); }
+function weekObj() { return DATA.plan.weeks[curWeek() - 1]; }
+function dayDone(d) { const x = S.done[d] || {}; return ["warm", "motif", "tal", "open"].every(k => x[k]); }
+function streak() { let n = 0, d = today(); if (!dayDone(d)) d = addDays(d, -1); while (dayDone(d)) { n++; d = addDays(d, -1); } return n; }
+function markDone(k) { (S.done[today()] ||= {})[k] = 1; save(); renderChips(); }
+function renderChips() {
+  if (!DATA) return;
+  const lastR = S.ratings[S.ratings.length - 1];
+  $("#chips").innerHTML = `<span class="chip"><b>${curWeek()}</b>/12. hafta</span><span class="chip"><b>${streak()}</b>gün seri</span><span class="chip"><b>${esc(lastR ? lastR.r : 1450)}</b>puan</span><span class="chip" title="İlerlemenin kaydedildiği yer">${store.mode === "bulut" ? "Hesabına kaydediliyor" : "Bu tarayıcıda kayıtlı"}</span>`;
+}
+
+// ================= Aralıklı tekrar =================
+const BOX = [0, 1, 3, 7, 14, 30];
+function srsMark(map, id, ok) {
+  const e = map[id] || { b: 0, ok: 0, bad: 0 };
+  if (ok) { e.b = Math.min(5, e.b + 1); e.ok++; } else { e.b = 0; e.bad++; }
+  e.due = addDays(today(), ok ? BOX[e.b] : 1); map[id] = e; save();
+}
+function pickPuzzles(list, n, seed = daySeed()) {
+  const t = today();
+  const due = list.filter(p => S.srs[p.id] && S.srs[p.id].due <= t).sort((a, b) => S.srs[a.id].due.localeCompare(S.srs[b.id].due));
+  const fresh = shuffle(list.filter(p => !S.srs[p.id]), seed).sort((a, b) => a.r - b.r);
+  const rest = shuffle(list.filter(p => S.srs[p.id] && S.srs[p.id].due > t), seed);
+  return [...due, ...fresh, ...rest].slice(0, n);
+}
+const solvedIn = list => list.filter(p => S.srs[p.id] && S.srs[p.id].ok > 0).length;
+
+// ================= Bulmaca oturumu =================
+function puzzleSession(host, list, { title, sub, onFinish, explainSrc } = {}) {
+  const my = token; let idx = 0; const results = [];
+  host.innerHTML = `<div class="panel"><h2>${esc(title || "Bulmacalar")}</h2>${sub ? `<p class="mute">${esc(sub)}</p>` : ""}<div class="prog" id="pprog"></div><div id="pbody"></div></div>`;
+  const prog = () => { $("#pprog", host).innerHTML = list.map((_, i) => `<i class="${results[i] === true ? "ok" : results[i] === false ? "no" : i === idx ? "cur" : ""}"></i>`).join(""); };
+  async function run() {
+    if (my !== token) return;
+    if (idx >= list.length) {
+      prog(); const ok = results.filter(Boolean).length;
+      $("#pbody", host).innerHTML = `<div class="fb ${ok >= list.length * .7 ? "ok" : "info"}">${ok}/${list.length} bulmaca ilk denemede çözüldü.</div><p class="small mute">Yanlış yaptıkların yarın yine karşına çıkacak, doğruların ise giderek daha seyrek gelecek.</p><div class="btns" id="pend"></div>`;
+      if (onFinish) onFinish(results, $("#pend", host));
+      return;
+    }
+    prog();
+    const p = list[idx]; const ch = new Chess(p.fen); const solver = ch.turn() === "w" ? "b" : "w";
+    let step = 0, mistakes = 0, finished = false;
+    const tags = (p.th || []).map(t => THEME_TR[t]).filter(Boolean).slice(0, 4);
+    $("#pbody", host).innerHTML = `<p><b>${solver === "w" ? "Beyaz" : "Siyah"} oynuyor ve kazanıyor.</b> <span class="mute small">Puan ~${esc(p.r)}</span></p><div>${tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div><div id="pfb" class="fb info">Önce rakibin son hamlesine bak. Şahlar, almalar, tehditler. Sonra hattın tamamını kafanda bitir.</div><div class="btns"><button class="btn sm" id="ph" type="button">İpucu</button><button class="btn sm" id="ps" type="button">Çözümü göster</button><button class="btn sm" id="pw" type="button" hidden>Neden işe yarıyor?</button><button class="btn pri" id="pn" type="button" hidden>Sonraki</button><a class="btn sm" href="https://lichess.org/training/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">Lichess'te aç</a></div><div id="pwhy" class="note coach-out" hidden></div>`;
+    const fb = (cls, t) => { const el = $("#pfb", host); if (el) { el.className = "fb " + cls; el.textContent = t; } caption(t); };
+    setBoard({ chess: ch, orient: solver, movable: null, last: null });
+    caption("Rakibin hamlesi oynanıyor…");
+    await sleep(650); if (my !== token) return;
+    const play = u => { const m = ch.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); B.last = [m.from, m.to]; return m; };
+    play(p.moves[0]); step = 1; B.movable = solver; drawBoard(); updateTurn(); caption("Senin sıran.");
+    const finish = solvedClean => {
+      finished = true; B.movable = null; drawBoard(); caption(idx + 1 < list.length ? "Bulmaca bitti. Sonraki'ye geç." : "Son bulmaca bitti.");
+      results[idx] = solvedClean; srsMark(S.srs, p.id, solvedClean);
+      $("#pn", host).hidden = false; $("#ph", host).hidden = true; $("#ps", host).hidden = true;
+      if (sampleFn) $("#pw", host).hidden = false;
+      $("#pn", host).focus();
+    };
+    B.onMove = async (from, to, legal) => {
+      if (finished) return;
+      const exp = p.moves[step];
+      const promo = exp && exp.length > 4 && exp.slice(0, 4) === from + to ? exp[4] : "q";
+      const m = ch.move({ from, to, promotion: promo });
+      const isMate = ch.in_checkmate();
+      if (uciOf(m) === exp || (isMate && step === p.moves.length - 1)) {
+        B.last = [m.from, m.to]; step++; drawBoard(); updateTurn();
+        if (step >= p.moves.length) { fb("ok", mistakes ? "Doğru, ama ilk denemede değil. Yarın tekrar." : "Mükemmel! İlk denemede."); finish(mistakes === 0); return; }
+        fb("ok", "Doğru. Devam et…"); B.movable = null;
+        await sleep(500); if (my !== token) return;
+        play(p.moves[step]); step++; B.movable = solver; drawBoard(); updateTurn();
+      } else {
+        ch.undo(); mistakes++; shake(); drawBoard();
+        fb("no", mistakes === 1 ? "Bu değil. Rakibin en iyi cevabı ne olurdu? Tekrar dene." : "Yine değil. İpucuna bakabilirsin.");
+      }
+    };
+    $("#ph", host).onclick = () => { if (finished) return; mistakes = Math.max(mistakes, 1); B.marks = { [p.moves[step].slice(0, 2)]: "good" }; drawBoard(); fb("info", "Bu taşla oyna. (İpucu kullanınca bulmaca yarın tekrar gelir.)"); };
+    $("#ps", host).onclick = async () => {
+      if (finished) return; finished = true; B.movable = null;
+      while (step < p.moves.length) { if (my !== token) return; play(p.moves[step]); step++; drawBoard(); updateTurn(); await sleep(650); }
+      fb("info", "Çözüm bu. Hamleleri geri sarıp kendi kafanda tekrar oyna.");
+      finished = false; finish(false);
+    };
+    $("#pn", host).onclick = () => { idx++; run(); };
+    $("#pw", host).onclick = () => explainPuzzle(p, $("#pwhy", host));
+  }
+  run();
+}
+
+// ================= Claude: açıklama ve koç =================
+let sampleFn = null;
+async function initSample() { try { if (window.claude && window.claude.use) { sampleFn = await window.claude.use("sample"); } } catch (e) { sampleFn = null; } if (sampleFn && location.hash === "#koc") route(); }
+function solutionSan(p) { const ch = new Chess(p.fen); return p.moves.map(u => ch.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); }
+async function explainPuzzle(p, out) {
+  if (!sampleFn) return;
+  out.hidden = false; out.textContent = "Koç düşünüyor…";
+  const san = solutionSan(p);
+  const prompt = `Sen Mikhail Tal tarzı saldırgan satranç öğreten Türkçe konuşan bir koçsun. Öğrencin chess.com rapid 1450 civarında.\nBulmaca konumu (FEN): ${p.fen}\nİlk hamle rakibin hamlesi: ${san[0]}\nÇözüm (öğrencinin ve rakibin hamleleri sırayla): ${san.slice(1).join(" ")}\nLichess temaları: ${(p.th || []).join(", ")}\n\nBu çözümün NEDEN işe yaradığını 4-6 kısa cümleyle anlat: hangi saldırı motifi, rakibin hangi taşı aşırı yüklü ya da savunmasız, rakip neden kurtulamıyor ve öğrencinin bir sonraki oyunda bu kalıbı tanıması için hangi işarete bakması gerektiği. Çözümdeki hamlelerin dışında yeni hamle uydurma. Başlık ya da markdown kullanma.`;
+  try { const r = await sampleFn(prompt, { onText: ({ text }) => { out.textContent = text; } }); out.textContent = r.text; }
+  catch (e) { out.textContent = e && e.code === "rate_limited" ? "Koç şu an yoğun, biraz sonra tekrar dene." : "Koça ulaşılamadı."; }
+}
+
+// ================= Görünümler =================
+function viewToday() {
+  const w = weekObj(), d = S.done[today()] || {};
+  const g = DATA.gameById[w.game], op = DATA.openingById[w.openings[0]];
+  const motifNames = w.motifs.map(id => DATA.motifById[id].name).join(", ");
+  const steps = DATA.plan.daily.map(s => {
+    const what = { warm: s.what, motif: `${motifNames}: ${s.what}`, tal: `${g.white.split(",")[0]} – ${g.black.split(",")[0]}, ${g.year}. ${s.what.replace("ustanın", g.kind === "model" ? "ustanın" : heroGen(g))}`, open: `${op.name}. ${s.what}` }[s.id];
+    return `<li class="step ${d[s.id] ? "done" : ""}"><div class="min">${d[s.id] ? "✓" : s.min}<small>${d[s.id] ? "bitti" : "dk"}</small></div><div><b>${esc(s.id === "tal" ? heroGen(g) + " hamlesini bul" : s.name)}</b><span class="small mute">${esc(what)}</span></div><button class="btn ${d[s.id] ? "sm" : "pri"}" data-step="${s.id}" type="button">${d[s.id] ? "Tekrar" : "Başla"}</button></li>`;
+  }).join("");
+  const ph = phaseOf(curWeek());
+  show(`<div class="stack-v"><div>${ph ? `<span class="phase ${esc(ph.id)}">${esc(ph.name)}</span>` : ""}<h2>${curWeek()}. hafta: ${esc(w.title)}</h2><p>${esc(w.focus)}</p></div>
+  <div class="panel"><h3>Bugünün 25 dakikası</h3><ol class="steps">${steps}</ol>
+  ${dayDone(today()) ? `<div class="fb ok">Bugünkü antrenman tamam. Şimdi bir rapid oyna ve Tal Kontrolü'nü uygula.</div>` : ""}</div>
+  <div class="panel"><h3>Bu haftanın hedefleri</h3><ul class="lst">${w.goals.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+  <h3 style="margin-top:12px">Her hamlede: Tal Kontrolü</h3><ol class="lst">${DATA.plan.ritual.every.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
+  ${ph && ph.id === "morphy" ? `<div class="panel"><h3>Morphy'nin 3 kuralı</h3><p class="small mute">İlk 6 hafta her oyunda bunları uygula. Rakibin bunları çiğnediğinde onu cezalandır.</p>${morphyRulesHtml()}</div>` : ""}</div>`, { first: true });
+  // tahtada haftanın Tal anı
+  const gi = g.guess[0]; const ch = new Chess(); for (let i = 0; i < gi; i++) ch.move(g.moves[i]);
+  setBoard({ chess: ch, orient: g.hero, movable: null, last: null });
+  caption(`${g.white} – ${g.black}, ${g.year}. ${heroName(g)} burada ne oynadı? Bugünkü 3. adımda göreceksin.`);
+  $$("[data-step]").forEach(b => b.onclick = () => runStep(b.dataset.step));
+}
+function runStep(k) {
+  const w = weekObj();
+  if (k === "warm") {
+    show(`<div id="host"></div>`);
+    puzzleSession($("#host"), pickPuzzles(DATA.puzzles.motifs.warmup, 5), { title: "Isınma: hızlı matlar", sub: "Acele etme, temiz gör.", onFinish: (r, el) => { markDone("warm"); el.innerHTML = `<a class="btn pri" href="#bugun">Bugün'e dön</a>`; } });
+  } else if (k === "motif") {
+    const pool = w.motifs.flatMap(id => DATA.puzzles.motifs[id]);
+    show(`<div id="host"></div>`);
+    puzzleSession($("#host"), pickPuzzles(pool, 6), { title: "Haftanın motifi: " + w.motifs.map(id => DATA.motifById[id].name).join(" + "), sub: DATA.motifById[w.motifs[0]].short, onFinish: (r, el) => { markDone("motif"); el.innerHTML = `<a class="btn pri" href="#bugun">Bugün'e dön</a>`; } });
+  } else if (k === "tal") {
+    viewGame(w.game, true, () => markDone("tal"));
+  } else if (k === "open") {
+    viewOpening(w.openings[0], "drill", () => markDone("open"));
+  }
+}
+
+function viewMotifs(id) {
+  if (id && DATA.motifById[id]) {
+    const m = DATA.motifById[id], list = DATA.puzzles.motifs[id];
+    show(`<div class="stack-v"><div><a href="#motifler" class="small">← Tüm kalıplar</a><h2>${esc(m.name)}</h2><p>${esc(m.explain)}</p></div>
+    <div class="ritual"><div class="panel"><h3>Ne zaman vardır?</h3><ul class="lst">${m.signs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div><div class="panel"><h3>Nasıl yapılır?</h3><ol class="lst">${m.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div></div>
+    <div id="host"></div></div>`);
+    puzzleSession($("#host"), pickPuzzles(list, 8, daySeed() + id.length), { title: `${list.length} bulmacadan 8'i`, sub: `${solvedIn(list)}/${list.length} çözüldü.`, onFinish: (r, el) => { el.innerHTML = `<button class="btn pri" type="button" id="again">8 tane daha</button><a class="btn" href="#motifler">Kalıplara dön</a>`; $("#again").onclick = () => viewMotifs(id); } });
+    return;
+  }
+  const extra = [DATA.motifById.warmup];
+  show(`<div class="stack-v"><div><h2>Saldırı Kalıpları</h2><p>Tal'ın hesap gücünün sırrı, kafasındaki yüzlerce kalıptı. Her kalıp gerçek oyunlardan alınmış 25–40 bulmaca içeriyor. Puan aralığı 1150–1950.</p></div>
+  <div class="cards">${[...DATA.motifs, ...extra].map(m => { const l = DATA.puzzles.motifs[m.id], s = solvedIn(l); return `<a class="card" href="#motif-${m.id}"><h3>${esc(m.name)}</h3><span class="small mute">${esc(m.short)}</span><div class="meter"><span style="width:${s / l.length * 100}%"></span></div><span class="small">${s}/${l.length} çözüldü</span></a>`; }).join("")}</div></div>`, { first: true });
+  const ch = new Chess(DATA.puzzles.motifs.greek[0].fen);
+  setBoard({ chess: ch, orient: ch.turn() === "w" ? "b" : "w", movable: null });
+  caption("Bir kalıp seç. Bulmacalar tahtada açılır.");
+}
+
+// ---------- Açılışlar ----------
+function linePos(o, li, ply) { const ch = new Chess(); const mv = o.lines[li].moves; for (let i = 0; i < ply; i++) ch.move(mv[i]); return ch; }
+function viewOpenings() {
+  const groups = [...new Set(DATA.repertoire.openings.map(o => o.group))];
+  show(`<div class="stack-v"><div><h2>Saldırı Repertuvarı</h2><p>Her açılışta dört şey var: <b>saldırı haritası</b> (hangi kareler hedef, taşlar nereye gider), <b>hatlar</b> (her hamlenin nedeni), <b>planı bul</b> testi ve o açılıştan gelen gerçek <b>bulmacalar</b>.</p></div>
+  ${groups.map(gr => `<div><h3 style="margin-bottom:8px">${esc(gr)}</h3><div class="cards">${DATA.repertoire.openings.filter(o => o.group === gr).map(o => { const st = S.lines[o.id] || {}; const n = o.lines.filter((_, i) => st[i] && st[i].ok).length; return `<a class="card" href="#acilis-${o.id}"><h3>${esc(o.name)}</h3><span class="small mute">${esc(o.tagline)}</span><div class="meter"><span style="width:${n / o.lines.length * 100}%"></span></div><span class="small">${n}/${o.lines.length} hat ezberlendi</span></a>`; }).join("")}</div></div>`).join("")}</div>`, { first: true });
+  const o = DATA.openingById.evans; showMap(o);
+  caption("Örnek: Evans Gambiti saldırı haritası.");
+}
+function showMap(o, hl) {
+  const m = o.map, ch = linePos(o, m.line, m.ply);
+  const marks = {}; m.targets.forEach(t => marks[t.sq] = "tgt");
+  setBoard({ chess: ch, orient: o.side, movable: null, marks, hot: hl && hl.sq, arrows: m.arrows.map((a, i) => ({ path: a.path, n: i + 1, on: hl && hl.arrow != null ? hl.arrow === i : true })) });
+}
+function viewOpening(id, tab = "map", onDrillDone) {
+  const o = DATA.openingById[id]; if (!o) return viewOpenings();
+  const tabs = [["map", "Saldırı haritası"], ["lines", "Hatlar"], ["drill", "Ezber"], ["quiz", "Planı bul"], ["puz", "Bulmacalar"]];
+  show(`<div class="stack-v"><div><a href="#acilislar" class="small">← Tüm açılışlar</a><h2>${esc(o.name)}</h2><p>${esc(o.summary)}</p></div><div class="tabs" role="group">${tabs.filter(t => t[0] !== "quiz" || o.quiz.length).map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === tab}">${n}</button>`).join("")}</div><div id="otab"></div></div>`);
+  $$("[data-t]").forEach(b => b.onclick = () => { token++; $$("[data-t]").forEach(x => x.setAttribute("aria-pressed", x === b)); caption(""); render(b.dataset.t); });
+  const host = $("#otab");
+  function render(t) {
+    if (t === "map") {
+      const m = o.map;
+      host.innerHTML = `<div class="panel"><p class="small mute">${esc(m.caption)}</p><h3>Hedef kareler</h3><div class="legend">${m.targets.map((x, i) => `<button type="button" data-sq="${x.sq}"><span class="k sqk">${x.sq}</span><span>${esc(x.label)}</span></button>`).join("")}</div>
+      <h3 style="margin-top:14px">Taşların yolları</h3><div class="legend">${m.arrows.map((a, i) => `<button type="button" data-ar="${i}"><span class="k">${i + 1}</span><span><b>${esc(a.path.join("–"))}</b> ${esc(a.label)}</span></button>`).join("")}</div>
+      <h3 style="margin-top:14px">Piyon kırılmaları</h3><ul class="lst">${m.breaks.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      <h3 style="margin-top:14px">Rakip şunu yaparsa</h3><div class="scroll"><table><thead><tr><th>Rakip</th><th>Sen</th></tr></thead><tbody>${m.ifThen.map(r => `<tr><td>${esc(r.if)}</td><td>${esc(r.then)}</td></tr>`).join("")}</tbody></table></div>
+      ${o.games.length ? `<h3 style="margin-top:14px">Örnek oyunlar</h3><div class="btns">${o.games.map(g => { const G = DATA.gameById[g]; return `<a class="btn sm" href="#oyun-${g}">${esc(G.white.split(",")[0])} – ${esc(G.black.split(",")[0])} ${G.year}</a>`; }).join("")}</div>` : ""}</div>`;
+      showMap(o); caption("Kırmızı halkalar hedef kareler, oklar taşların yolları. Listeden birine dokununca tahtada öne çıkar.");
+      $$("[data-sq]", host).forEach(b => b.onclick = () => { $$(".legend button", host).forEach(x => x.classList.toggle("on", x === b)); showMap(o, { sq: b.dataset.sq }); });
+      $$("[data-ar]", host).forEach(b => b.onclick = () => { $$(".legend button", host).forEach(x => x.classList.toggle("on", x === b)); showMap(o, { arrow: +b.dataset.ar }); });
+    }
+    if (t === "lines") lineViewer(host, o, 0);
+    if (t === "drill") lineDrill(host, o, onDrillDone);
+    if (t === "quiz") quizRun(host, o, 0);
+    if (t === "puz") puzzleSession(host, pickPuzzles(DATA.puzzles.openings[o.puzzles], 6), { title: o.name + " bulmacaları", sub: "Bu açılıştan gelen gerçek oyunlardan alındı." });
+  }
+  render(tab);
+}
+function lineViewer(host, o, li) {
+  let ply = 0; const l = o.lines[li];
+  host.innerHTML = `<div class="panel"><label for="lsel">Hat</label><select id="lsel">${o.lines.map((x, i) => `<option value="${i}" ${i === li ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select><div class="moves" id="lmv" style="margin-top:12px"></div><div class="note" id="lnote"></div><div class="btns"><button class="btn" id="lb" type="button">← Geri</button><button class="btn dark" id="lf" type="button">İleri →</button><button class="btn sm" id="ldr" type="button">Bu hattı ezberle</button></div></div>`;
+  $("#lsel", host).onchange = e => lineViewer(host, o, +e.target.value);
+  const draw = () => {
+    const ch = linePos(o, li, ply); const h = ch.history({ verbose: true }); const lm = h[h.length - 1];
+    setBoard({ chess: ch, orient: o.side, movable: null, last: lm ? [lm.from, lm.to] : null });
+    $("#lmv", host).innerHTML = movesGrid(l.moves, ply - 1, i => l.why && l.why[i] != null ? "nt" : "");
+    $$("#lmv button", host).forEach(b => b.onclick = () => { ply = +b.dataset.i + 1; draw(); });
+    const why = ply > 0 && l.why && l.why[ply - 1];
+    $("#lnote", host).textContent = why || (ply === 0 ? "İleri'ye bas. Kırmızı çizgili hamlelerin açıklaması var." : "");
+    caption(ply ? `${Math.ceil(ply / 2)}. hamle` : "Başlangıç");
+  };
+  $("#lb", host).onclick = () => { if (ply > 0) { ply--; draw(); } };
+  $("#lf", host).onclick = () => { if (ply < l.moves.length) { ply++; draw(); } };
+  $("#ldr", host).onclick = () => lineDrill(host, o, null, li);
+  keyNav = d => { ply = Math.max(0, Math.min(l.moves.length, ply + d)); draw(); };
+  draw();
+}
+function movesGrid(moves, cur, extra = () => "") {
+  let h = "";
+  for (let i = 0; i < moves.length; i += 2) {
+    h += `<span class="n">${i / 2 + 1}.</span>`;
+    for (const j of [i, i + 1]) h += j < moves.length ? `<button type="button" data-i="${j}" class="${j === cur ? "on" : ""} ${extra(j)}">${esc(moves[j])}</button>` : "<span></span>";
+  }
+  return h;
+}
+function lineDrill(host, o, onDone, forced) {
+  const my = token; const st = S.lines[o.id] ||= {};
+  const t = today();
+  const li = forced != null ? forced : (o.lines.map((_, i) => i).sort((a, b) => ((st[a] && st[a].due) || "0").localeCompare((st[b] && st[b].due) || "0"))[0]);
+  const l = o.lines[li]; const ch = new Chess(); let ply = 0, errs = 0;
+  host.innerHTML = `<div class="panel"><h3>Ezber: ${esc(l.name)}</h3><p class="small mute">${o.side === "w" ? "Beyaz" : "Siyah"} hamlelerini sen oyna, rakibin hamleleri otomatik gelir. ${st[li] && st[li].due ? `Bu hattın tekrar tarihi: ${esc(st[li].due)}.` : "Bu hattı ilk kez çalışıyorsun."}</p><div id="dfb" class="fb info">Hamleni yap.</div><div class="note" id="dnote"></div><div class="btns"><button class="btn sm" id="dh" type="button">İpucu</button><button class="btn sm" id="dl" type="button">Hattı izle</button></div></div>`;
+  const fb = (c, x) => { const e = $("#dfb", host); if (e) { e.className = "fb " + c; e.textContent = x; } caption(x); };
+  const advance = async () => {
+    while (ply < l.moves.length && (ply % 2 === 0 ? "w" : "b") !== o.side) {
+      await sleep(450); if (my !== token) return;
+      const m = ch.move(l.moves[ply]); ply++; B.last = [m.from, m.to]; drawBoard(); updateTurn();
+    }
+    if (ply >= l.moves.length) {
+      B.movable = null; drawBoard(); srsMark(st, li, errs === 0);
+      fb(errs ? "info" : "ok", errs ? `Hat bitti, ${errs} hata. Yarın tekrar gelecek.` : "Hatasız! Bu hat kalıcı hafızaya gidiyor.");
+      if (onDone) { onDone(); $(".btns", host).insertAdjacentHTML("beforeend", `<a class="btn pri" href="#bugun">Bugün'e dön</a>`); }
+      return;
+    }
+    B.movable = o.side; drawBoard(); updateTurn();
+  };
+  setBoard({ chess: ch, orient: o.side, movable: o.side });
+  B.onMove = (from, to) => {
+    const exp = l.moves[ply]; const m = ch.move({ from, to, promotion: "q" });
+    if (m.san === exp) { ply++; B.last = [m.from, m.to]; const why = l.why && l.why[ply - 1]; $("#dnote", host).textContent = why || ""; fb("ok", "Doğru: " + m.san); drawBoard(); advance(); }
+    else { ch.undo(); errs++; shake(); drawBoard(); fb("no", `${m.san} değil. Haritayı hatırla: bu açılışta hangi kare hedef?`); }
+  };
+  $("#dh", host).onclick = () => { const tmp = new Chess(ch.fen()); const m = tmp.move(l.moves[ply]); if (m) { errs = Math.max(errs, 1); B.marks = { [m.from]: "good" }; drawBoard(); } };
+  $("#dl", host).onclick = () => lineViewer(host, o, li);
+  advance();
+}
+function quizRun(host, o, qi) {
+  const q = o.quiz[qi]; if (!q) return;
+  const ch = linePos(o, q.line, q.ply);
+  host.innerHTML = `<div class="panel"><p class="small mute">Soru ${qi + 1}/${o.quiz.length}</p><h3>${esc(q.q)}</h3><p class="small">Cevap için tahtada bir kareye dokun.</p><div id="qfb"></div><div class="btns" id="qbtn"></div></div>`;
+  const h = ch.history({ verbose: true }), lm = h[h.length - 1];
+  setBoard({ chess: ch, orient: o.side, movable: null, last: lm ? [lm.from, lm.to] : null });
+  let answered = false;
+  B.onSquare = sq => {
+    if (answered) return; answered = true;
+    const ok = q.answer.includes(sq);
+    const marks = {}; q.answer.forEach(a => marks[a] = "good"); if (!ok) marks[sq] = "bad";
+    B.marks = marks; drawBoard();
+    (S.quiz[o.id] ||= {})[qi] = ok; save();
+    $("#qfb", host).innerHTML = `<div class="fb ${ok ? "ok" : "no"}">${ok ? "Doğru!" : "Olmadı. Doğrusu: " + esc(q.answer.join(", "))}</div><div class="note">${esc(q.explain)}</div>`;
+    $("#qbtn", host).innerHTML = qi + 1 < o.quiz.length ? `<button class="btn pri" type="button" id="qn">Sonraki soru</button>` : `<button class="btn" type="button" id="qr">Baştan</button>`;
+    const n = $("#qn", host), r = $("#qr", host); if (n) n.onclick = () => quizRun(host, o, qi + 1); if (r) r.onclick = () => quizRun(host, o, 0);
+  };
+}
+
+// ---------- Oyunlar ----------
+let keyNav = null;
+function viewTalList() {
+  const tal = DATA.games.filter(g => g.kind === "tal"), morphy = DATA.games.filter(g => g.kind === "morphy"), model = DATA.games.filter(g => g.kind === "model");
+  const card = g => { const gs = S.guesses[g.id] || {}; const n = Object.values(gs).filter(Boolean).length; return `<a class="card" href="#oyun-${g.id}"><h3>${esc(g.title)}</h3><span class="small">${esc(g.white)} – ${esc(g.black)}, ${esc(g.year)} · ${esc(g.result)}</span><br><span class="small mute">${esc(g.opening)}</span><div class="meter"><span style="width:${n / g.guess.length * 100}%"></span></div><span class="small">${n}/${g.guess.length} kritik hamle bulundu</span></a>`; };
+  show(`<div class="stack-v"><div><h2>Ustaların Oyunları</h2><p>Her oyunda kritik anlar var. <b>Tahmin modunda</b> tahta o anlarda durur ve sana sorar: usta burada ne oynadı? Kendi hamleni bulmadan cevaba bakma.</p></div>
+  <div><h3>Morphy: gelişim ve açık hatlar</h3><p class="small mute">1850'ler. Rakipler çoğu zaman gelişmeden saldırır ya da şahını ortada bırakır. 1500 civarındaki oyunlara en çok benzeyen dönem. Planın ilk 6 haftası.</p></div>
+  <div class="cards">${morphy.map(card).join("")}</div>
+  <div><h3>Tal: rok yapmış şaha saldırı</h3><p class="small mute">Piyon fırtınası, at ve değişim fedaları. Planın son 6 haftası.</p></div>
+  <div class="cards">${tal.map(card).join("")}</div><div><h3>Açılışların örnek oyunları</h3><p class="small mute">Repertuvarındaki açılışların en öğretici zaferleri.</p></div><div class="cards">${model.map(card).join("")}</div></div>`, { first: true });
+  const g = DATA.gameById["morphy-isouard-1858"]; const ch = new Chess(); for (let i = 0; i <= 32; i++) ch.move(g.moves[i]);
+  const h = ch.history({ verbose: true }), lm = h[h.length - 1];
+  setBoard({ chess: ch, orient: "w", movable: null, last: [lm.from, lm.to] });
+  caption("Opera Oyunu, Morphy 1858: 17.Rd8#. Siyahın b8, f8 ve h8'deki taşları hiç oynamadı.");
+}
+function viewGame(id, guessMode, onDone) {
+  const g = DATA.gameById[id]; if (!g) return viewTalList();
+  let ply = 0, gi = 0, mode = guessMode ? "guess" : "watch";
+  show(`<div class="stack-v"><div><a href="#tal" class="small">← Tüm oyunlar</a><h2>${esc(g.title)}</h2><p class="small">${esc(g.white)} – ${esc(g.black)} · ${esc(g.event)} ${esc(g.year)} · ${esc(g.result)} · ${esc(g.opening)}</p><p>${esc(g.lesson)}</p></div>
+  <div class="tabs" role="group"><button type="button" data-m="guess" aria-pressed="${mode === "guess"}">Tahmin modu</button><button type="button" data-m="watch" aria-pressed="${mode === "watch"}">İzle</button></div><div class="panel" id="gpan"></div></div>`);
+  const pan = $("#gpan");
+  $$("[data-m]").forEach(b => b.onclick = () => { token++; mode = b.dataset.m; $$("[data-m]").forEach(x => x.setAttribute("aria-pressed", x === b)); mode === "guess" ? startGuess() : watch(0); });
+  const posAt = n => { const ch = new Chess(); for (let i = 0; i < n; i++) ch.move(g.moves[i]); return ch; };
+  function watch(start) {
+    ply = start;
+    pan.innerHTML = `<div class="moves" id="gmv"></div><div class="note" id="gnote"></div><div class="btns"><button class="btn" id="gb" type="button">← Geri</button><button class="btn dark" id="gf" type="button">İleri →</button><button class="btn sm" id="ge" type="button">Sona git</button></div>`;
+    const draw = () => {
+      const ch = posAt(ply), h = ch.history({ verbose: true }), lm = h[h.length - 1];
+      setBoard({ chess: ch, orient: g.hero, movable: null, last: lm ? [lm.from, lm.to] : null });
+      $("#gmv", pan).innerHTML = movesGrid(g.moves, ply - 1, i => (g.notes[i] ? "nt " : "") + (g.guess.includes(i) ? "gs" : ""));
+      const on = $("#gmv button.on", pan); if (on) on.scrollIntoView({ block: "nearest" });
+      $$("#gmv button", pan).forEach(b => b.onclick = () => { ply = +b.dataset.i + 1; draw(); });
+      $("#gnote", pan).textContent = ply > 0 && g.notes[ply - 1] ? g.notes[ply - 1] : (ply === 0 ? "İleri'ye bas ya da klavyede ok tuşlarını kullan." : "");
+    };
+    $("#gb", pan).onclick = () => { if (ply > 0) { ply--; draw(); } };
+    $("#gf", pan).onclick = () => { if (ply < g.moves.length) { ply++; draw(); } };
+    $("#ge", pan).onclick = () => { ply = g.moves.length; draw(); };
+    keyNav = d => { ply = Math.max(0, Math.min(g.moves.length, ply + d)); draw(); };
+    draw(); caption("");
+  }
+  function startGuess() {
+    gi = 0; keyNav = null; nextGuess();
+  }
+  function nextGuess() {
+    const my = token;
+    if (gi >= g.guess.length) {
+      const gs = S.guesses[g.id] || {}; const n = g.guess.filter(i => gs[i]).length;
+      pan.innerHTML = `<div class="fb ${n >= g.guess.length / 2 ? "ok" : "info"}">${n}/${g.guess.length} kritik hamleyi buldun.</div><p>Şimdi oyunu baştan sona izle, notları oku.</p><div class="btns"><button class="btn pri" id="gw" type="button">Oyunu izle</button><a class="btn" href="#bugun">Bugün'e dön</a></div>`;
+      $("#gw", pan).onclick = () => { $$("[data-m]")[1].click(); };
+      if (onDone) onDone(); return;
+    }
+    const target = g.guess[gi]; const ch = posAt(target); const h = ch.history({ verbose: true }), lm = h[h.length - 1];
+    const ctx = g.notes[target - 1] || "";
+    pan.innerHTML = `<p class="small mute">Kritik an ${gi + 1}/${g.guess.length} · ${Math.floor(target / 2) + 1}. hamle</p><h3>${g.hero === "w" ? "Beyaz" : "Siyah"} burada ne oynadı?</h3>${ctx ? `<div class="note">Son hamle: ${esc(ctx)}</div>` : ""}<div id="gfb" class="fb info">Önce Tal Kontrolü: şahlar, almalar, tehditler. Sonra hamleni yap.</div><div class="btns"><button class="btn sm" id="gskip" type="button">Cevabı göster</button><button class="btn pri" id="gnext" type="button" hidden>Sonraki an</button></div><div class="note" id="gans" hidden></div>`;
+    setBoard({ chess: ch, orient: g.hero, movable: g.hero, last: lm ? [lm.from, lm.to] : null });
+    let tries = 0, over = false;
+    const reveal = ok => {
+      over = true; B.movable = null;
+      const real = ch.move(g.moves[target]); B.last = [real.from, real.to]; B.marks = { [real.to]: "good" }; drawBoard(); updateTurn();
+      (S.guesses[g.id] ||= {})[target] = ok; save();
+      $("#gans", pan).hidden = false; $("#gans", pan).textContent = g.notes[target] || ("Oynanan: " + g.moves[target]);
+      $("#gnext", pan).hidden = false; $("#gskip", pan).hidden = true; $("#gnext", pan).focus();
+    };
+    B.onMove = (from, to) => {
+      if (over || my !== token) return;
+      const m = ch.move({ from, to, promotion: "q" }); const san = m.san; ch.undo();
+      if (san === g.moves[target]) { $("#gfb", pan).className = "fb ok"; $("#gfb", pan).textContent = tries ? `Buldun: ${san}` : `Tam isabet! ${san}`; caption($("#gfb", pan).textContent); reveal(tries === 0); }
+      else { tries++; shake(); $("#gfb", pan).className = "fb no"; $("#gfb", pan).textContent = `${san} oynanmadı. ${tries < 2 ? "Bir daha dene, daha sert düşün." : "Son hakkın."}`; caption($("#gfb", pan).textContent); if (tries >= 3) reveal(false); }
+    };
+    $("#gskip", pan).onclick = () => { if (!over) { $("#gfb", pan).className = "fb info"; $("#gfb", pan).textContent = "Cevap:"; reveal(false); } };
+    $("#gnext", pan).onclick = () => { gi++; nextGuess(); };
+  }
+  mode === "guess" ? startGuess() : watch(0);
+}
+
+// ---------- Koç ----------
+let coachGame = null;
+function viewCoach() {
+  show(`<div class="stack-v"><div><h2>Koç: oyununu analiz et</h2><p>chess.com'da bir oyunu aç, <b>Paylaş → PGN</b> ile kopyala ve buraya yapıştır. Koç kaçırdığın saldırıları, taş hatalarını ve doğru ya da yanlış fedaları Türkçe anlatır.</p></div>
+  <div class="panel"><label for="pgn">PGN</label><textarea id="pgn" placeholder="[Event &quot;Live Chess&quot;] ... 1. e4 e5 2. Nf3 ...">${esc(coachGame ? coachGame.pgn : "")}</textarea>
+  <div class="form" style="margin-top:10px"><div><label for="pcol">Ben hangi renktim?</label><select id="pcol"><option value="w">Beyaz</option><option value="b">Siyah</option></select></div><div><button class="btn dark" id="pload" type="button" style="width:100%">Oyunu yükle</button></div></div>
+  <div id="cerr"></div></div><div id="cgame"></div></div>`);
+  setBoard({ chess: new Chess(), orient: "w", movable: null }); caption("Oyun yüklenince tahtada gezebilirsin.");
+  if (coachGame) { $("#pcol").value = coachGame.color; renderCoachGame(); }
+  $("#pload").onclick = () => {
+    const txt = $("#pgn").value.trim(); const ch = new Chess();
+    if (!txt || !ch.load_pgn(txt, { sloppy: true })) { $("#cerr").innerHTML = `<div class="fb no">PGN okunamadı. chess.com'dan "PGN" sekmesindeki metnin tamamını kopyala.</div>`; return; }
+    $("#cerr").innerHTML = "";
+    const h = ch.header(); const color = $("#pcol").value;
+    coachGame = { pgn: txt, color, moves: ch.history(), header: h, result: null }; renderCoachGame();
+  };
+}
+function renderCoachGame() {
+  const cg = coachGame, el = $("#cgame"); let ply = cg.moves.length;
+  const posAt = n => { const ch = new Chess(); for (let i = 0; i < n; i++) ch.move(cg.moves[i]); return ch; };
+  el.innerHTML = `<div class="panel"><h3>${esc(cg.header.White || "Beyaz")} – ${esc(cg.header.Black || "Siyah")} ${esc(cg.header.Result || "")}</h3><div class="moves" id="cmv" style="margin-top:10px"></div><div class="btns"><button class="btn" id="cb" type="button">← Geri</button><button class="btn" id="cf" type="button">İleri →</button>${sampleFn ? `<button class="btn pri" id="cask" type="button">Koça sor</button>` : ""}</div>${sampleFn ? "" : `<p class="small mute">Koç bu görünümde kullanılamıyor. Sayfayı claude.ai'de açınca çalışır. Bu arada oyunu tahtada gezip hatalarını Hata Günlüğü'ne yazabilirsin.</p>`}<div id="cout"></div></div>`;
+  const draw = () => {
+    const ch = posAt(ply), h = ch.history({ verbose: true }), lm = h[h.length - 1];
+    setBoard({ chess: ch, orient: cg.color, movable: null, last: lm ? [lm.from, lm.to] : null });
+    $("#cmv").innerHTML = movesGrid(cg.moves, ply - 1); const on = $("#cmv button.on"); if (on) on.scrollIntoView({ block: "nearest" });
+    $$("#cmv button").forEach(b => b.onclick = () => { ply = +b.dataset.i + 1; draw(); });
+  };
+  $("#cb").onclick = () => { if (ply > 0) { ply--; draw(); } };
+  $("#cf").onclick = () => { if (ply < cg.moves.length) { ply++; draw(); } };
+  keyNav = d => { ply = Math.max(0, Math.min(cg.moves.length, ply + d)); draw(); };
+  const goto = n => { ply = n; draw(); };
+  if ($("#cask")) $("#cask").onclick = () => askCoach(goto);
+  if (cg.result) renderCoachResult(goto);
+  draw();
+}
+async function askCoach(goto) {
+  const cg = coachGame, out = $("#cout"); out.innerHTML = `<div class="fb info">Koç oyunu inceliyor… (bir dakika kadar sürebilir)</div>`;
+  $("#cask").disabled = true;
+  const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }; const ch = new Chess(); const lines = [];
+  cg.moves.forEach((s, i) => { const m = ch.move(s); let w = 0, b = 0; ch.board().forEach(r => r.forEach(x => { if (x) x.color === "w" ? w += VAL[x.type] : b += VAL[x.type]; })); lines.push(`${i}: ${i % 2 ? Math.floor(i / 2) + 1 + "..." : Math.floor(i / 2) + 1 + "."}${s}  [materyal B-S: ${w - b}${m.captured ? ", aldı" : ""}${ch.in_check() ? ", şah" : ""}]`); });
+  const prompt = `Sen Mikhail Tal tarzı saldırgan satranç öğreten Türkçe konuşan bir koçsun. Öğrencin chess.com rapid 1450 civarında, şah kanadına saldırmayı seviyor ve 1600'e çıkmak istiyor. Öğrenci ${cg.color === "w" ? "BEYAZ" : "SİYAH"} taşlarla oynadı. Motorun yok: emin olmadığın taktik iddialarda "muhtemelen" de, materyal bilgisine dayan.\nOyun (yarım hamle indeksi: hamle [materyal dengesi]):\n${lines.join("\n")}\nSonuç: ${cg.header.Result || "?"}\n\nYalnızca şu JSON'u döndür: {"ozet": "2-3 cümle genel değerlendirme", "anlar": [{"ply": <yarım hamle indeksi, o anda oynanan hamle>, "baslik": "kısa başlık", "yorum": "2-3 cümle: ne oldu, neden önemli", "oneri": "<o hamle yerine düşünülmesi gereken hamle, SAN biçiminde, yoksa boş metin>"}], "dersler": ["somut ders 1", "somut ders 2", "somut ders 3"]}. En fazla 6 an seç. Öncelik: öğrencinin kaçırdığı saldırı fırsatları, yaptığı taş hataları, rakibin tehditlerini görmediği anlar, doğru ya da yanlış fedalar.`;
+  try {
+    const v = await sampleFn.json(prompt, { modelTier: "complex" });
+    cg.result = v; renderCoachResult(goto);
+  } catch (e) { out.innerHTML = `<div class="fb no">${e && e.code === "rate_limited" ? "Koç şu an yoğun. Biraz sonra tekrar dene." : "Koçtan yanıt alınamadı. Tekrar dene."}</div>`; }
+  const b = $("#cask"); if (b) b.disabled = false;
+}
+function renderCoachResult(goto) {
+  const cg = coachGame, v = cg.result || {}, out = $("#cout"); if (!out) return;
+  const anlar = Array.isArray(v.anlar) ? v.anlar : [];
+  out.innerHTML = `<div class="note coach-out" id="cozet"></div><h3 style="margin-top:14px">Kritik anlar</h3><div id="cmom"></div><h3 style="margin-top:14px">Dersler</h3><ul class="lst" id="cders"></ul><div class="btns"><button class="btn sm" id="clog" type="button">İlk dersi Hata Günlüğü'ne ekle</button></div>`;
+  $("#cozet").textContent = String(v.ozet || "");
+  const mom = $("#cmom");
+  anlar.forEach(a => {
+    const p = Number(a.ply); if (!(p >= 0 && p < cg.moves.length)) return;
+    const pre = new Chess(); for (let i = 0; i < p; i++) pre.move(cg.moves[i]);
+    let sug = String(a.oneri || "").trim(), sugTxt = "";
+    if (sug) { const t = new Chess(pre.fen()); const m = t.move(sug, { sloppy: true }); sugTxt = m ? ` Öneri: ${m.san}` : ` Öneri (${sug}) bu konumda yasal değil, dikkate alma.`; }
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "moment";
+    const head = document.createElement("b"); head.textContent = `${Math.floor(p / 2) + 1}${p % 2 ? "..." : "."}${cg.moves[p]}: ${a.baslik || ""}`;
+    const body = document.createElement("div"); body.className = "small"; body.textContent = (a.yorum || "") + sugTxt;
+    btn.append(head, body); btn.onclick = () => goto(p); mom.appendChild(btn);
+  });
+  (Array.isArray(v.dersler) ? v.dersler : []).forEach(d => { const li = document.createElement("li"); li.textContent = String(d); $("#cders").appendChild(li); });
+  $("#clog").onclick = () => { const d = (v.dersler || [])[0]; if (!d) return; S.log.unshift({ d: today(), opp: cg.header.White && cg.header.Black ? (cg.color === "w" ? cg.header.Black : cg.header.White) : "", kind: "Koç dersi", note: String(d).slice(0, 400) }); save(); $("#clog").textContent = "Eklendi"; $("#clog").disabled = true; };
+}
+
+// ---------- Plan ----------
+function viewPlan() {
+  const cw = curWeek();
+  show(`<div class="stack-v"><div><h2>12 haftalık plan</h2><p>Günde 25 dakika antrenman, haftada 3–5 rapid oyun. Gerçekçi hedef: 12 haftada 1550–1600. Garanti yok, ama düzenli çalışan her oyuncu bu seviyede hızla yükselir, çünkü 1450'de oyunların çoğu bir taktik hatayla biter.</p></div>
+  <div class="panel"><div class="form"><div><label for="pstart">Başlangıç tarihi</label><input type="date" id="pstart" value="${esc(S.start)}"></div><div><label for="pweek">Şu anki hafta</label><select id="pweek"><option value="">Tarihe göre (${Math.min(12, Math.max(1, Math.floor(daysBetween(S.start, today()) / 7) + 1))}. hafta)</option>${DATA.plan.weeks.map(w => `<option value="${w.n}" ${S.weekOverride === w.n ? "selected" : ""}>${w.n}. hafta elle seç</option>`).join("")}</select></div></div></div>
+  ${(DATA.plan.phases || []).map(ph => `<div class="panel phasebox"><span class="phase ${esc(ph.id)}">${ph.weeks[0]}–${ph.weeks[1]}. hafta</span><h3>${esc(ph.name)}</h3><p class="small">${esc(ph.desc)}</p>${ph.id === "morphy" ? morphyRulesHtml() : ""}</div>`).join("")}
+  <div class="weeks">${DATA.plan.weeks.map(w => `<div class="wk ${w.n === cw ? "now" : ""} ${esc((phaseOf(w.n) || {}).id || "")}"><div class="no">${w.n}</div><h3>${esc(w.title)}</h3><p class="small">${esc(w.focus)}</p><p class="small mute">Motif: ${w.motifs.map(id => esc(DATA.motifById[id].name)).join(", ")}<br>Açılış: ${w.openings.map(id => esc(DATA.openingById[id].name)).join(", ")}<br>Oyun: ${esc(DATA.gameById[w.game].white.split(",")[0])} – ${esc(DATA.gameById[w.game].black.split(",")[0])} ${esc(DATA.gameById[w.game].year)}</p></div>`).join("")}</div>
+  <div class="ritual"><div class="panel"><h3>Oyun kuralları</h3><ul class="lst">${DATA.plan.rules.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div><div class="panel"><h3>Her hamlede: Tal Kontrolü</h3><ol class="lst">${DATA.plan.ritual.every.map(x => `<li>${esc(x)}</li>`).join("")}</ol><h3 style="margin-top:10px">Fedadan önce 3 soru</h3><ol class="lst">${DATA.plan.ritual.sac.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div></div>
+  <div class="panel"><h3>Puan günlüğü</h3><div class="fig" id="rfig"><svg></svg></div><div class="form" style="margin-top:10px"><div><label for="rdate">Tarih</label><input type="date" id="rdate" value="${today()}"></div><div><label for="rval">Rapid puanı</label><input type="number" id="rval" inputmode="numeric" min="100" max="3500" value="${esc(S.ratings[S.ratings.length - 1]?.r || 1450)}"></div><div><button class="btn dark" id="radd" type="button" style="width:100%">Kaydet</button></div></div></div>
+  <div class="panel"><h3>Yedek</h3><p class="small mute">${store.mode === "bulut" ? "İlerlemen hesabına kaydediliyor. Yine de başka bir cihaza taşımak için yedek alabilirsin." : "İlerlemen yalnızca bu tarayıcıda duruyor. Tarayıcı verilerini silersen kaybolur. Ara sıra yedek al; başka bir cihazda (ör. telefondan bilgisayara) yedeği yükleyerek devam edebilirsin."}</p>
+  <div class="btns"><button class="btn dark" id="bkdown" type="button">Yedeği indir</button><label class="btn" for="bkup" style="margin:0;font-size:inherit">Yedeği yükle</label><input type="file" id="bkup" accept="application/json,.json" hidden></div><div id="bkmsg"></div></div>
+  <div class="panel"><h3>Hata Günlüğü</h3><p class="small mute">Her oyundan sonra en büyük hatanı bir cümleyle yaz. Aynı hata üç kez yazıldıysa o motifin bulmacalarına geri dön.</p>
+  <div class="form"><div><label for="lopp">Rakip / oyun</label><input type="text" id="lopp" maxlength="60"></div><div><label for="lkind">Tür</label><select id="lkind"><option>Taş hatası</option><option>Kaçırılan saldırı</option><option>Yanlış feda</option><option>Rakibin tehdidini görmedim</option><option>Açılış</option><option>Zaman</option><option>Oyunsonu</option></select></div></div>
+  <div style="margin-top:10px"><label for="lnote2">Ne oldu, bir dahaki sefere ne yapacağım?</label><input type="text" id="lnote2" maxlength="300"></div><div class="btns"><button class="btn dark" id="ladd" type="button">Günlüğe ekle</button></div><div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>Tarih</th><th>Rakip</th><th>Tür</th><th>Not</th><th></th></tr></thead><tbody id="lbody"></tbody></table></div></div></div>`, { board: false });
+  $("#pstart").onchange = e => { if (e.target.value) { S.start = e.target.value; save(); viewPlan(); renderChips(); } };
+  $("#pweek").onchange = e => { S.weekOverride = e.target.value ? +e.target.value : null; save(); viewPlan(); renderChips(); };
+  $("#radd").onclick = () => { const r = Math.round(+$("#rval").value), d = $("#rdate").value; if (!(r > 100 && r < 3500) || !d) return; S.ratings = S.ratings.filter(x => x.d !== d).concat([{ d, r }]).sort((a, b) => a.d.localeCompare(b.d)); save(); drawRatings(); renderChips(); };
+  $("#ladd").onclick = () => { const note = $("#lnote2").value.trim(); if (!note) { $("#lnote2").focus(); return; } S.log.unshift({ d: today(), opp: $("#lopp").value.trim(), kind: $("#lkind").value, note }); save(); $("#lnote2").value = ""; $("#lopp").value = ""; drawLog(); };
+  $("#bkdown").onclick = () => {
+    const blob = new Blob([JSON.stringify(S, null, 1)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `tal-akademisi-yedek-${today()}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $("#bkup").onchange = async e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (!j || j.v !== 1 || typeof j.srs !== "object" || !Array.isArray(j.ratings)) throw new Error("biçim");
+      if (!confirm("Yedek yüklenirse bu cihazdaki ilerlemenin yerine geçer. Devam edilsin mi?")) return;
+      S = { ...BLANK(), ...j }; save(); viewPlan(); renderChips();
+      $("#bkmsg").innerHTML = `<div class="fb ok">Yedek yüklendi.</div>`;
+    } catch (err) { $("#bkmsg").innerHTML = `<div class="fb no">Bu dosya bir Tal Akademisi yedeği değil.</div>`; }
+  };
+  drawLog(); drawRatings();
+}
+function drawLog() {
+  const tb = $("#lbody"); if (!tb) return;
+  if (!S.log.length) { tb.innerHTML = `<tr><td colspan="5" class="mute">Henüz kayıt yok. İlk rapid oyunundan sonra buraya yaz.</td></tr>`; return; }
+  tb.innerHTML = S.log.map((x, i) => `<tr><td style="white-space:nowrap">${esc(x.d)}</td><td>${esc(x.opp)}</td><td>${esc(x.kind)}</td><td>${esc(x.note)}</td><td><button class="btn sm" data-del="${i}" type="button" aria-label="Sil">Sil</button></td></tr>`).join("");
+  $$("[data-del]", tb).forEach(b => b.onclick = () => { S.log.splice(+b.dataset.del, 1); save(); drawLog(); });
+}
+let rObs = null;
+function drawRatings() {
+  const fig = $("#rfig"); if (!fig) return; const s = $("svg", fig);
+  const draw = () => {
+    const W = s.clientWidth, H = s.clientHeight; if (!W) return;
+    const pts = S.ratings, L = 44, R = 16, T = 14, Bm = 26;
+    const vals = pts.map(p => p.r).concat([1600]); const lo = Math.floor((Math.min(...vals) - 30) / 50) * 50, hi = Math.ceil((Math.max(...vals) + 20) / 50) * 50;
+    const d0 = pts[0].d, span = Math.max(84, daysBetween(d0, pts[pts.length - 1].d));
+    const x = d => L + daysBetween(d0, d) / span * (W - L - R), y = r => T + (hi - r) / (hi - lo) * (H - T - Bm);
+    let g = "";
+    for (let v = lo; v <= hi; v += 50) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(1600)}" y2="${y(1600)}" stroke="var(--red)" stroke-dasharray="6 5" stroke-width="2"/><text x="${W - R}" y="${y(1600) - 6}" text-anchor="end" style="fill:var(--red)">hedef 1600</text>`;
+    g += `<polyline fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round" points="${pts.map(p => x(p.d) + "," + y(p.r)).join(" ")}"/>`;
+    g += pts.map(p => `<circle cx="${x(p.d)}" cy="${y(p.r)}" r="4.5" fill="var(--ink)"/>`).join("");
+    const lp = pts[pts.length - 1]; g += `<text x="${Math.min(x(lp.d) + 8, W - R - 40)}" y="${y(lp.r) - 8}" style="fill:var(--ink);font-weight:700">${esc(lp.r)}</text>`;
+    g += `<text x="${L}" y="${H - 6}">${esc(d0)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">12 hafta</text>`;
+    s.innerHTML = g;
+  };
+  if (rObs) rObs.disconnect(); rObs = new ResizeObserver(draw); rObs.observe(s); draw();
+}
+
+// ================= Yönlendirme =================
+function setNav(h) { $$("#nav a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === h ? "page" : "false")); }
+function route() {
+  if (!DATA) return;
+  keyNav = null; B.onMove = null;
+  const h = location.hash || "#bugun";
+  if (h.startsWith("#motif-")) { setNav("#motifler"); viewMotifs(h.slice(7)); }
+  else if (h.startsWith("#acilis-")) { setNav("#acilislar"); viewOpening(h.slice(8)); }
+  else if (h.startsWith("#oyun-")) { setNav("#tal"); viewGame(h.slice(6), true); }
+  else if (h === "#motifler") { setNav(h); viewMotifs(); }
+  else if (h === "#acilislar") { setNav(h); viewOpenings(); }
+  else if (h === "#tal") { setNav(h); viewTalList(); }
+  else if (h === "#koc") { setNav(h); viewCoach(); }
+  else if (h === "#plan") { setNav(h); viewPlan(); }
+  else { setNav("#bugun"); viewToday(); }
+  renderChips();
+  if (window.innerWidth < 900 && h !== "#bugun") window.scrollTo({ top: 0 });
+}
+window.addEventListener("hashchange", route);
+// Aynı hash'e giden bağlantı hashchange üretmez (ör. Bugün içindeyken "Bugün'e dön"): elle yönlendir.
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute("href") === (location.hash || "#bugun")) { e.preventDefault(); if (!location.hash) location.hash = "#bugun"; route(); window.scrollTo({ top: 0 }); } });
+document.addEventListener("keydown", e => { if (!keyNav || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; if (e.key === "ArrowRight") { keyNav(1); e.preventDefault(); } if (e.key === "ArrowLeft") { keyNav(-1); e.preventDefault(); } });
+window.addEventListener("beforeunload", () => { if (dirty) flush(); });
+
+(async () => {
+  try {
+    if (typeof Chess === "undefined") throw new Error("chess.js yüklenemedi");
+    const local = loadLocal(); if (local) S = { ...BLANK(), ...local };
+    DATA = await loadData();
+    route();
+    initStore(); initSample();
+  } catch (e) {
+    view.innerHTML = `<div class="fb no">Uygulama yüklenemedi: ${esc(e.message)}. Sayfayı yenilemeyi dene.</div>`;
+  }
+})();
+}

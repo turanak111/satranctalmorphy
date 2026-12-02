@@ -1,0 +1,227 @@
+[
+  {
+    "id": "develop",
+    "name": "Gelişim Farkını Cezalandır",
+    "short": "Morphy'nin silahı: rakibin taşları evdeyken saldır.",
+    "explain": "Rakibin iki ya da daha fazla küçük taşı hâlâ başlangıç karesindeyse, sende fazladan taş varmış gibi oynarsın. 1500 seviyesinde oyunların çoğu bu farkla kazanılır. Morphy'nin Opera Oyunu'nda siyahın b8'deki atı ve f8'deki fili mat olana kadar oyuna girmedi.",
+    "signs": [
+      "Rakibin en az iki küçük taşı başlangıç karesinde",
+      "Senin taşların gelişmiş, şahın güvende",
+      "Merkezde açık bir hat var veya açılabilir"
+    ],
+    "steps": [
+      "Gelişim farkını say: kaç taşın oyunda, rakibin kaç taşı?",
+      "Hatları aç: piyon ver, merkezi kır",
+      "Rakip taşlarını çıkarmadan önce vur. Fark kalıcı değil"
+    ]
+  },
+  {
+    "id": "center",
+    "name": "Ortada Kalan Şah",
+    "short": "Rok yapmamış şaha açık sütunlardan saldır.",
+    "explain": "Şah e1 veya e8'de kaldıysa, e ve d sütunları açıldığı anda hedef olur. Morphy'nin kuralı: gelişimde öndeysen merkezi aç, piyon kaybetsen bile. Rakip rok yapmadan önce kalelerini ve vezirini şaha karşı dizersen savunma çok zorlaşır.",
+    "signs": [
+      "Rakip şah e1/e8'de veya yakınında, rok yapmamış",
+      "e veya d sütunu açık ya da açılabilir",
+      "Senin kalen veya vezirin o sütuna gelebiliyor"
+    ],
+    "steps": [
+      "Merkezi aç (d4–d5, e4–e5 veya piyon değişimiyle)",
+      "Kaleyi açık sütuna getir, şah çekerek gir",
+      "Şah kaçmadan önce rok hakkını elinden al (şah çek, fil feda et)"
+    ]
+  },
+  {
+    "id": "backrank",
+    "name": "Arka Sıra Matı",
+    "short": "Şahın önündeki piyonlar onu hapseder.",
+    "explain": "Şah rok yapmış ve önündeki üç piyon hiç kıpırdamamışsa, arka sıraya gelen bir kale ya da vezir mat eder. 1500'ün altında en çok kaybettiren ve kazandıran motif budur.",
+    "signs": [
+      "Rakip şahın önünde f, g ve h piyonları yerinde",
+      "Arka sırayı tek bir taş savunuyor",
+      "Kalen veya vezirin açık bir sütunda"
+    ],
+    "steps": [
+      "Arka sırayı savunan taşı say",
+      "Onu saptır ya da değiştir",
+      "Kale veya vezirle sıraya gir"
+    ]
+  },
+  {
+    "id": "patterns",
+    "name": "Anastasia, Arap, Boğulmuş, Kanca",
+    "short": "Saldırganın ezberlemesi gereken mat resimleri.",
+    "explain": "Tal hesap yaparken kafasında yüzlerce mat resmi vardı. Bu resimleri tanırsan hesabın yarısı biter. Anastasia: at ve kale h sütununda. Arap: at ile kale köşede. Boğulmuş: at, kendi taşlarıyla çevrili şahı mat eder. Kanca: at, kale ve piyon birlikte.",
+    "signs": [
+      "Şah köşede ve kendi taşlarıyla sıkışmış",
+      "Atın şaha yakın bir sıçrama karesi var",
+      "Kale ya da vezir sütuna girebiliyor"
+    ],
+    "steps": [
+      "Mat resmini tanı",
+      "Hangi taşın nereye gitmesi gerektiğini bul",
+      "Engel olan taşı fedayla kaldır"
+    ]
+  },
+  {
+    "id": "f7",
+    "name": "f7 / f2 Saldırısı",
+    "short": "Açılışın en zayıf karesi.",
+    "explain": "f7'yi oyunun başında yalnızca şah korur. Fil c4, at g5 ve vezir h5, f3 veya b3 buraya kolayca bakar. Senin Evans ve İki At repertuvarının tamamı bu kareye dayanır.",
+    "signs": [
+      "Rakip henüz rok yapmamış",
+      "Fil c4'te (veya siyahta c5'te)",
+      "Atın g5'e gidebiliyor"
+    ],
+    "steps": [
+      "f7'ye kaç saldırgan, kaç savunucu var? Say",
+      "Saldırgan sayısını artır",
+      "Al. Şah çıkarsa e sütununu aç"
+    ]
+  },
+  {
+    "id": "greek",
+    "name": "Yunan Hediyesi (Bxh7+)",
+    "short": "Saldırının klasiği: fil h7'de, at g5'te, vezir h5'te.",
+    "explain": "Şah g8'de, fil d3'te, at f3'ten g5'e gidebiliyor ve vezir h5'e ulaşabiliyorsa Bxh7+ Kxh7 Ng5+ fedası işler. Fransız İlerleme ve Grand Prix pozisyonlarında sık çıkar. Siyah atın f6'da olmaması şarttır, e5 piyonun bunu sağlar.",
+    "signs": [
+      "Fil b1–h7 diyagonalinde",
+      "At g5'e gelebiliyor",
+      "Vezir h5'e gelebiliyor",
+      "f6'da siyah at yok (e5 piyonu)"
+    ],
+    "steps": [
+      "Bxh7+ Kxh7",
+      "Ng5+ ile şahı köşeye it",
+      "Qh5 veya Qd3 ile h7'ye gir. Şahın her kaçışını hesapla: g8, g6, h6"
+    ]
+  },
+  {
+    "id": "hfile",
+    "name": "h Sütunu: Kale ve Vezir",
+    "short": "h sütunu açıldı mı, oyun bitti demektir.",
+    "explain": "h piyonları değişince h sütunu rok yapmış şaha giden otoyol olur. Kale h1–h8'e, vezir h7'ye girer. Karşılıklı rokta h piyonunu sürmek bu yolu açar.",
+    "signs": [
+      "h sütunu açık veya açılabilir",
+      "Kalen h sütununa ulaşabiliyor",
+      "Rakip şah h7 veya h8 yakınında"
+    ],
+    "steps": [
+      "Sütunu aç (h4–h5xg6 ya da fedayla)",
+      "Kaleyi ikile (Rh1 ve Qh2 veya Rh3)",
+      "Şah çekerek gir"
+    ]
+  },
+  {
+    "id": "storm",
+    "name": "Piyon Fırtınası",
+    "short": "g ve h piyonlarıyla şahın evini yık.",
+    "explain": "Şahlar farklı kanatlara rok yaptıysa piyonlarını rahatça sürebilirsin, çünkü kendi şahını açmazsın. g4–g5 atı kovar, h4–h5 sütunu açar. Tal–Larsen 1965 ve Piket–Kasparov 1989 bunun en güzel örnekleri.",
+    "signs": [
+      "Karşılıklı rok",
+      "Rakibin şah kanadında 'kanca' var (g6 veya h6 piyonu)",
+      "Merkez kapalı ya da sağlam"
+    ],
+    "steps": [
+      "Piyonları kancaya doğru sür",
+      "Savunan atı kov",
+      "Açılan sütuna kale getir. Bir piyon feda etmek tempo kazandırır"
+    ]
+  },
+  {
+    "id": "bishops",
+    "name": "Fil Çifti Matları",
+    "short": "İki fil çapraz ateşi: Boden ve çift fil matları.",
+    "explain": "İki fil yan yana diyagonallerden şaha bakınca çok az kare kalır. Lasker'in ünlü çift fil fedası (Bxh7+ ve Bxg7) bu fikirden doğar. Uzun rok yapmış şaha karşı Boden matı çok sık görülür.",
+    "signs": [
+      "İki filin de rakip şaha bakıyor",
+      "Şahın kaçış kareleri kendi piyonlarıyla kapalı",
+      "Ara kareleri savunan taş az"
+    ],
+    "steps": [
+      "Diyagonalleri açmak için gerekirse vezir veya kale feda et",
+      "Bir fil şah çeker, diğeri kaçış karesini tutar"
+    ]
+  },
+  {
+    "id": "knight",
+    "name": "At Fedaları: Nf5, Nd5, Nxf7",
+    "short": "Tal'ın imzası: at, şahın önündeki piyon zincirine vurur.",
+    "explain": "At f5'e, d5'e ya da e6'ya feda edilir. Alınırsa sütunlar ve diyagonaller açılır, alınmazsa at ölümcül bir karede kalır. Tal–Larsen 16.Nd5 ve Botvinnik–Tal 21...Nf4 tam olarak budur.",
+    "signs": [
+      "Atın sıçrayabileceği karede rakip piyon onu alabilir ama hat açılır",
+      "Arkasında açılacak sütun veya diyagonal var",
+      "Senin taşların saldırıya hazır"
+    ],
+    "steps": [
+      "Atı kare 'açarak' feda et",
+      "Açılan hatlara kale ve fil getir",
+      "Taşı geri almak için acele etme. Önce saldırı"
+    ]
+  },
+  {
+    "id": "exchange",
+    "name": "Değişim Fedası (Rxf6, Rxc3)",
+    "short": "Kale bir küçük taştan değerlidir. Saldırı ikisinden de.",
+    "explain": "Kaleni bir at ya da fille değişip rakip şahın savunucusunu yok edersin veya piyon yapısını bozarsın. Rxf6 şahın önündeki atı alır, Şah Hint'teki ...Rxc3 ise beyazın vezir kanadını parçalar. Spassky–Tal 1973'teki 15...Rxf3 bunun örneği.",
+    "signs": [
+      "Rakibin en iyi savunucusu bir küçük taş",
+      "Kalen o taşı alabiliyor",
+      "Alınca şahın çevresinde kalıcı zayıflık oluşuyor"
+    ],
+    "steps": [
+      "Savunucuyu al",
+      "Bozulan yapıya taşlarını yönelt",
+      "Değişim eksik olmana rağmen inisiyatifi bırakma"
+    ]
+  },
+  {
+    "id": "defender",
+    "name": "Savunucuyu Yok Et",
+    "short": "Şahı koruyan taşı al, saptır ya da çek.",
+    "explain": "Her saldırıda rakip şahın bir 'bekçisi' vardır: genellikle f6'daki at, g7'deki fil ya da arka sıradaki kale. Onu değiştirir, saptırır ya da başka kareye çekersen savunma çöker.",
+    "signs": [
+      "Bir taş iki görevi birden yapıyor",
+      "Onu alabiliyor veya saptırabiliyorsun",
+      "Arkasında mat veya taş kazancı var"
+    ],
+    "steps": [
+      "Bekçiyi bul: hangi taş gitse mat olur?",
+      "Al, saptır (şah çekerek) veya çek",
+      "Kalan zayıflığı hemen değerlendir"
+    ]
+  },
+  {
+    "id": "queen",
+    "name": "Vezir Fedasıyla Mat",
+    "short": "Vezir de feda edilebilir, eğer arkasından mat geliyorsa.",
+    "explain": "En güçlü taşını vermek en büyük psikolojik silahtır. Kural basit: zorunlu bir mat ya da kesin bir kazanç hesaplayabiliyorsan ver. Evergreen'deki 21.Qxd7+!! ve Tal–Smyslov'daki 19.Qxf7 bu yüzden ünlüdür.",
+    "signs": [
+      "Rakip şahın neredeyse hiç kaçış karesi yok",
+      "Vezir alınınca başka bir taşın şah çekebiliyor",
+      "Tüm şahlar zorunlu"
+    ],
+    "steps": [
+      "Önce zorunlu hamleleri (şah, alma) sırala",
+      "Veziri ver",
+      "Matın bütün yollarını tahtada değil kafanda gör"
+    ]
+  },
+  {
+    "id": "spec",
+    "name": "Spekülatif Feda: Ne Zaman Değer?",
+    "short": "Tal'ın dediği gibi: bazı fedalar hesaplanır, bazıları hissedilir.",
+    "explain": "Her şeyi hesaplayamadığın fedalar vardır. Gelişim farkı, rakip şahın merkezde kalması ve senin taşlarının hazır olması bu fedaları haklı çıkarır. 1500 seviyesinde savunma hatası çok sık yapılır, bu yüzden pratik şansın yüksektir. Ama kontrol listesini geçmeyen fedayı yapma.",
+    "signs": [
+      "Gelişimde en az 2 tempo öndesin",
+      "Rakip şah açıkta veya merkezde",
+      "Fedadan sonra en az 3 taşın saldırıya katılabiliyor",
+      "En kötü ihtimalde sürekli şah ile berabere kalabiliyorsun"
+    ],
+    "steps": [
+      "Kontrol listesini geç: gelişim, şah güvenliği, saldırgan sayısı",
+      "Rakibin en iyi savunmasını bul ve oyna",
+      "Saatine bak: rapidde 2 dakikadan fazla harcama"
+    ]
+  }
+]

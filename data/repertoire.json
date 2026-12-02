@@ -1,0 +1,1535 @@
+{
+ "openings": [
+  {
+   "id": "evans",
+   "group": "Beyaz · 1.e4 e5",
+   "side": "w",
+   "name": "Evans Gambiti",
+   "tagline": "Bir piyon ver, üç tempo al, f7'ye çullan.",
+   "summary": "3...Bc5'ten sonra 4.b4 ile piyonu verirsin. Siyahın fili b4'ü alınca c3 ve d4 tempoyla gelir. Merkez senin olur, siyah fili bir kez daha kaçırmak zorunda kalır. Sen rok yapıp kalelerini e sütununa bağlarken siyahın şahı hâlâ ortadadır. Tal ve Kasparov'un sevdiği bir silah.",
+   "lines": [
+    {
+     "name": "Kabul: 5...Ba5 6.d4 exd4 7.O-O",
+     "moves": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bc4",
+      "Bc5",
+      "b4",
+      "Bxb4",
+      "c3",
+      "Ba5",
+      "d4",
+      "exd4",
+      "O-O",
+      "Nge7",
+      "cxd4",
+      "d5",
+      "exd5",
+      "Nxd5",
+      "Ba3"
+     ],
+     "why": {
+      "6": "4.b4! Piyonu feda ediyorsun. Amaç zaman: fil b4'ü alınca c3 onu tempoyla kovacak.",
+      "8": "c3: Fil kaçmak zorunda, sen de d4'ü hazırlıyorsun.",
+      "10": "d4: Merkezi patlat. Taşların siyahınkinden önce oyuna giriyor.",
+      "12": "Rok: Şahını güvene al, kaleyi f1'den e1'e getirmeye hazırlan. Gambitte önce gelişim, piyonu geri almak sonra gelir.",
+      "14": "cxd4: Piyonu geri aldın. Artık c3'te taş yok, Nc3 için yer açıldı.",
+      "18": "Ba3! Evans'ın imza hamlesi. Fil a3-f8 diyagonalini tutuyor, siyah kısa rok yapamıyor. Şah ortada kalırsa Re1 ile e sütunu açılır."
+     }
+    },
+    {
+     "name": "Normal Pozisyon: 5...Bc5 6.d4 exd4 7.O-O d6 8.cxd4",
+     "moves": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bc4",
+      "Bc5",
+      "b4",
+      "Bxb4",
+      "c3",
+      "Bc5",
+      "d4",
+      "exd4",
+      "O-O",
+      "d6",
+      "cxd4",
+      "Bb6",
+      "Nc3"
+     ],
+     "why": {
+      "10": "d4: Fil c5'te olsa bile merkez hamlesi aynı.",
+      "14": "cxd4: Klasik 'Normal Pozisyon'. İki merkez piyonun var, siyahın yok.",
+      "16": "Nc3: Hedefler belli: d5 karesine at, e5 itişi ve Bb2/Ba3 ile siyah şaha giden diyagonaller."
+     }
+    },
+    {
+     "name": "Red: 4...Bb6 5.a4 (Kasparov yolu)",
+     "moves": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bc4",
+      "Bc5",
+      "b4",
+      "Bb6",
+      "a4",
+      "a5",
+      "b5",
+      "Nd4",
+      "Nxd4",
+      "Bxd4",
+      "c3",
+      "Bb6",
+      "d4",
+      "exd4",
+      "O-O"
+     ],
+     "why": {
+      "8": "5.a4: Kabul etmeyen siyaha karşı b5 ile atı kovma tehdidi.",
+      "10": "b5: At c6'dan kovuldu. Siyah d4'e zıplıyor.",
+      "14": "c3 ve d4: Gambit fikri değişmedi. Merkez piyonları tempoyla ilerliyor.",
+      "18": "Rok: Kasparov–Piket 1995'te bu pozisyondan sonra Nd5 ve e5 ile müthiş bir inisiyatif geldi."
+     }
+    }
+   ],
+   "map": {
+    "line": 0,
+    "ply": 13,
+    "caption": "7.O-O sonrası, siyah oynayacak. Beyazın saldırı haritası.",
+    "targets": [
+     {
+      "sq": "f7",
+      "label": "Bc4 ve Qb3 ile çift baskı. Siyahın en zayıf karesi."
+     },
+     {
+      "sq": "f8",
+      "label": "Ba3 bu kareyi tutarsa siyah kısa rok yapamaz."
+     },
+     {
+      "sq": "e5",
+      "label": "e4–e5 itişi f6'ya gelecek atı kovar, şah kanadı savunmasız kalır."
+     },
+     {
+      "sq": "d4",
+      "label": "cxd4 ile gambit piyonu geri alınır, merkez senin olur."
+     }
+    ],
+    "arrows": [
+     {
+      "path": [
+       "d1",
+       "b3"
+      ],
+      "label": "Qb3: f7'ye vezir+fil bataryası"
+     },
+     {
+      "path": [
+       "c1",
+       "a3"
+      ],
+      "label": "Ba3: rok yasağı"
+     },
+     {
+      "path": [
+       "f1",
+       "e1"
+      ],
+      "label": "Re1: e sütunu, şah ortada kalırsa ölümcül"
+     },
+     {
+      "path": [
+       "e4",
+       "e5"
+      ],
+      "label": "e5 itişi"
+     },
+     {
+      "path": [
+       "c3",
+       "d4"
+      ],
+      "label": "cxd4: merkez"
+     }
+    ],
+    "breaks": [
+     "d4 (6. hamle): Gambitin kalbi. Önce oyna, piyon sonra gelir.",
+     "e4–e5: Siyah ...Nf6 yaparsa atı kovar. Şahın en iyi savunucusu gider.",
+     "Bazen d4–d5: c6'daki atı kovar, siyahın gelişimini bozar."
+    ],
+    "ifThen": [
+     {
+      "if": "Siyah ...d6 ile sağlam oynarsa",
+      "then": "Qb3 ile f7 ve b7'ye aynı anda bak. Sonra Nc3, Re1, e5 kırılması."
+     },
+     {
+      "if": "Siyah ...Qf6 veya ...Qe7 ile e5'i tutarsa",
+      "then": "e5! Piyonu sür, vezir tempoyla kaçar. Sonra Ba3 ve Re1."
+     },
+     {
+      "if": "Siyah gambiti reddeder (4...Bb6)",
+      "then": "5.a4! a5 6.b5 ile atı kovarsın. Ardından c3, d4 ve rok. Fikir aynı."
+     },
+     {
+      "if": "Siyah erken ...Na5 ile Bc4'ü kovalarsa",
+      "then": "Fili e2 veya d3'e çek ama merkezi bırakma. At a5'te kenarda kalır, merkez senin."
+     }
+    ]
+   },
+   "quiz": [
+    {
+     "line": 0,
+     "ply": 18,
+     "q": "Siyahın şahı e8'de. Fili hangi kareye getirirsen siyah kısa rok yapamaz?",
+     "answer": [
+      "a3"
+     ],
+     "explain": "Ba3! a3–f8 diyagonali f8'i tutuyor, siyah kısa rok yapamaz. Şah ortada kalırsa Re1 ve Qb3 ile çok tehlikeli olur."
+    },
+    {
+     "line": 0,
+     "ply": 12,
+     "q": "Beyazın en büyük hedefi hangi kare? Fil c4'ten oraya bakıyor.",
+     "answer": [
+      "f7"
+     ],
+     "explain": "f7'yi yalnızca şah koruyor. Bc4 bakıyor, Qb3 gelince iki saldırgan olur. Evans'ın bütün taktikleri f7 etrafında döner."
+    }
+   ],
+   "puzzles": "evans",
+   "games": [
+    "anderssen-dufresne-1852",
+    "kasparov-piket-1995",
+    "morphy-bird-1858"
+   ]
+  },
+  {
+   "id": "twoKnW",
+   "group": "Beyaz · 1.e4 e5",
+   "side": "w",
+   "name": "İki At'a karşı 4.Ng5",
+   "tagline": "f7'ye ilk saniyede saldır.",
+   "summary": "3...Nf6'dan sonra 4.Ng5 ile at ve fil f7'ye birlikte saldırır. Siyah ya piyon verir (4...d5 5.exd5 Na5) ya da 5...Nxd5? hatasıyla Fried Liver'a düşer. 1500 seviyesinde 5...Nxd5 çok sık oynanır. Şah ortaya çıkar, sen de Tal gibi oynarsın.",
+   "lines": [
+    {
+     "name": "Fried Liver: 5...Nxd5? 6.Nxf7!",
+     "moves": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bc4",
+      "Nf6",
+      "Ng5",
+      "d5",
+      "exd5",
+      "Nxd5",
+      "Nxf7",
+      "Kxf7",
+      "Qf3+",
+      "Ke6",
+      "Nc3"
+     ],
+     "why": {
+      "6": "Ng5: At ve fil f7'ye aynı anda bakıyor. Bu hamleyi hiçbir gelişim hamlesi durduramaz.",
+      "10": "Nxf7!: Atı feda et, şah dışarı çıkmak zorunda.",
+      "12": "Qf3+: Şahı merkeze it ve d5'teki ata baskı yap.",
+      "14": "Nc3: d5 atına üçüncü saldırgan. Şah e6'da kaldıkça d4 ve Re1 ile saldırı büyür."
+     }
+    },
+    {
+     "name": "Ana hat: 5...Na5 6.Bb5+",
+     "moves": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bc4",
+      "Nf6",
+      "Ng5",
+      "d5",
+      "exd5",
+      "Na5",
+      "Bb5+",
+      "c6",
+      "dxc6",
+      "bxc6",
+      "Be2",
+      "h6",
+      "Nf3",
+      "e4",
+      "Ne5"
+     ],
+     "why": {
+      "10": "Bb5+: Fil Na5'ten kaçarken şah çekiyor.",
+      "12": "dxc6: Bir piyon daha. Siyah piyonlar karşılığında hızlı gelişim istiyor.",
+      "14": "Be2: Fil güvende. Artık siyahın tazminatına karşı sağlam dur.",
+      "18": "Ne5: At merkezde. Plan: d4, O-O, sonra c6 ve f7 zayıflıkları."
+     }
+    },
+    {
+     "name": "Traxler: 4...Bc5 5.Bxf7+",
+     "moves": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bc4",
+      "Nf6",
+      "Ng5",
+      "Bc5",
+      "Bxf7+",
+      "Ke7",
+      "Bd5"
+     ],
+     "why": {
+      "8": "Bxf7+: Pratik yol. Şah rok hakkını kaybediyor, sen piyonu cebe koyuyorsun.",
+      "10": "Bd5: Fil merkezde güvende. Siyahın Nxe4 ve Rf8 hileleri azalıyor."
+     }
+    }
+   ],
+   "map": {
+    "line": 0,
+    "ply": 10,
+    "caption": "5...Nxd5? sonrası, beyaz oynayacak. Hedef f7.",
+    "targets": [
+     {
+      "sq": "f7",
+      "label": "At ve fil burada buluşur. Şah tek savunucu."
+     },
+     {
+      "sq": "d5",
+      "label": "Siyah at burada çivili gibi. Qf3 ve Nc3 ile üstüne yığıl."
+     },
+     {
+      "sq": "e6",
+      "label": "Şah buraya kaçarsa merkezde avlanır."
+     }
+    ],
+    "arrows": [
+     {
+      "path": [
+       "g5",
+       "f7"
+      ],
+      "label": "Nxf7! feda"
+     },
+     {
+      "path": [
+       "d1",
+       "f3"
+      ],
+      "label": "Qf3+ ile şah ve d5"
+     },
+     {
+      "path": [
+       "b1",
+       "c3"
+      ],
+      "label": "Nc3: d5'e üçüncü baskı"
+     },
+     {
+      "path": [
+       "d2",
+       "d4"
+      ],
+      "label": "d4 ile merkezi aç"
+     }
+    ],
+    "breaks": [
+     "d2–d4: Şah e6'dayken merkezi açar, Re1 ile e sütunu canlanır.",
+     "Kale e1'e: e sütunu, ortadaki şahın tabutu olur."
+    ],
+    "ifThen": [
+     {
+      "if": "Siyah 4...d5 5.exd5 Na5 oynarsa (doğru savunma)",
+      "then": "6.Bb5+ c6 7.dxc6 bxc6 8.Be2. Piyon fazlan var, sağlam dur. Saldırıyı sonra kur."
+     },
+     {
+      "if": "Siyah 5...Nxd5? oynarsa",
+      "then": "6.Nxf7! veya daha sağlam 6.d4. İkisinde de şah açık kalır."
+     },
+     {
+      "if": "Siyah 4...Bc5 (Traxler) oynarsa",
+      "then": "5.Bxf7+ Ke7 6.Bd5. Karmaşaya girme, piyonu al ve geliş."
+     }
+    ]
+   },
+   "quiz": [
+    {
+     "line": 0,
+     "ply": 12,
+     "q": "Şah f7'de, at d5'te. Vezirini nereye getirip ikisine birden saldırırsın?",
+     "answer": [
+      "f3"
+     ],
+     "explain": "Qf3+! Şaha şah çekiyorsun ve d5'teki ata saldırıyorsun. Şah d5'i korumak için e6'ya gitmek zorunda kalır."
+    }
+   ],
+   "puzzles": "twoKnW",
+   "games": []
+  },
+  {
+   "id": "grandPrix",
+   "group": "Beyaz · Sicilya",
+   "side": "w",
+   "name": "Grand Prix Atağı",
+   "tagline": "f4–f5 ve Qe1–h4: doğrudan şah kanadına.",
+   "summary": "Açık Sicilya'nın teorisine girmezsin. Nc3 ve f4 ile şah kanadına bir piyon kolu kurarsın. Plan hep aynıdır: Bb5xc6 ile siyahın merkezini zayıflat, rok yap, vezir e1'den h4'e gitsin. Sonra f5 kırılması ve Bh6 ile g7 filini değiştir. Siyah şah çıplak kalır.",
+   "lines": [
+    {
+     "name": "2...Nc6 / ...g6 kurulumu",
+     "moves": [
+      "e4",
+      "c5",
+      "Nc3",
+      "Nc6",
+      "f4",
+      "g6",
+      "Nf3",
+      "Bg7",
+      "Bb5",
+      "Nd4",
+      "O-O",
+      "Nxb5",
+      "Nxb5",
+      "d6",
+      "d3",
+      "Nf6",
+      "Qe1"
+     ],
+     "why": {
+      "4": "f4: Şah kanadı saldırısının motoru. f5 kırılmasına hazırlık.",
+      "8": "Bb5: Fili c6'daki atla değiştirmeye hazırsın. Siyahın d4 kontrolü azalır.",
+      "10": "Rok: f sütununa kale. f4–f5 ile sütun açılınca kale doğrudan f7'ye bakar.",
+      "16": "Qe1!: Vezir h4'e gidiyor. Klasik Grand Prix manevrası."
+     }
+    },
+    {
+     "name": "2...d6 kurulumu: Qe1–h4",
+     "moves": [
+      "e4",
+      "c5",
+      "Nc3",
+      "d6",
+      "f4",
+      "Nc6",
+      "Nf3",
+      "g6",
+      "Bb5",
+      "Bd7",
+      "O-O",
+      "Bg7",
+      "d3",
+      "Nf6",
+      "Qe1",
+      "O-O",
+      "Bxc6",
+      "Bxc6",
+      "Qh4",
+      "Qd7"
+     ],
+     "why": {
+      "8": "Bb5: Sicilya'nın d4 kontrolünü kır.",
+      "14": "Qe1: Vezir yolda.",
+      "16": "Bxc6: Fili ver, ama şah kanadında bir saldırgan az değil, bir savunucu az olsun diye.",
+      "18": "Qh4: Vezir h4'te. Plan: f5, Bh6 (g7 filini değiş), Ng5, Rf3–h3."
+     }
+    },
+    {
+     "name": "2...e6 3.f4 d5",
+     "moves": [
+      "e4",
+      "c5",
+      "Nc3",
+      "e6",
+      "f4",
+      "d5",
+      "Nf3",
+      "dxe4",
+      "Nxe4"
+     ],
+     "why": {
+      "4": "f4: Aynı kurulum.",
+      "6": "Nf3: Siyah merkezde ...d5 ile vurdu. Telaşa gerek yok, geliş.",
+      "8": "Nxe4: Taşların hızlı açılır. Plan: Bb5+ veya Bc4, d3 ve rok."
+     }
+    }
+   ],
+   "map": {
+    "line": 1,
+    "ply": 19,
+    "caption": "Vezir h4'e ulaştı (siyah oynayacak). Grand Prix saldırı haritası.",
+    "targets": [
+     {
+      "sq": "g7",
+      "label": "Siyahın en iyi savunucusu. Bh6 ile değiştir, şah çıplak kalsın."
+     },
+     {
+      "sq": "h7",
+      "label": "Vezir h4, at g5 ve kale h3 ile buraya üçlü saldırı."
+     },
+     {
+      "sq": "f7",
+      "label": "f5xg6'dan sonra f sütunu açılır, Rf1 buraya bakar."
+     },
+     {
+      "sq": "g6",
+      "label": "f5 piyonu bu kareye vurur. Kırılma noktası."
+     }
+    ],
+    "arrows": [
+     {
+      "path": [
+       "f4",
+       "f5"
+      ],
+      "label": "f5 kırılması"
+     },
+     {
+      "path": [
+       "c1",
+       "e3",
+       "h6"
+      ],
+      "label": "f5 sonrası Be3–h6: g7 filini değiş"
+     },
+     {
+      "path": [
+       "f3",
+       "g5"
+      ],
+      "label": "Ng5: h7'ye at"
+     },
+     {
+      "path": [
+       "f1",
+       "f3",
+       "h3"
+      ],
+      "label": "Ng5 sonrası Rf3–h3 kale lifti"
+     }
+    ],
+    "breaks": [
+     "f4–f5: Ana kırılma. Siyahın g6 piyonunu söker, f sütununu açar.",
+     "e4–e5: Siyah atı f6'dan kovar. Şah kanadının en iyi savunucusu gider.",
+     "Bazen g4–g5: Siyah at f6'daysa onu kovmak için."
+    ],
+    "ifThen": [
+     {
+      "if": "Siyah ...e6 ve ...d5 ile merkezi açarsa",
+      "then": "Önce geliş: Nf3, Bb5 veya Bc4, rok. Merkez açıksa e5 ile kapatmayı düşün."
+     },
+     {
+      "if": "Siyah ...Nd4 ile Bb5'i kovalarsa",
+      "then": "Rok yap. Nxb5 Nxb5 sonrası atın d4'ü ve d6'yı rahatsız eder."
+     },
+     {
+      "if": "Siyah şah kanadına rok yapmazsa",
+      "then": "Saldırıyı merkeze çevir: e5, f5 ile hatlar açılır."
+     }
+    ]
+   },
+   "quiz": [
+    {
+     "line": 1,
+     "ply": 20,
+     "q": "Vezir h4'te. Hangi piyon kırılması siyah şahın etrafındaki g6 piyonunu söker ve f sütununu açar?",
+     "answer": [
+      "f5"
+     ],
+     "explain": "f4–f5! Piyon g6'ya vurur. Sütun açılınca Rf1 doğrudan f7'ye bakar. Grand Prix'in özü bu."
+    },
+    {
+     "line": 1,
+     "ply": 20,
+     "q": "Siyah şahın en iyi savunucusu hangi taş? Kareye tıkla.",
+     "answer": [
+      "g7"
+     ],
+     "explain": "g7'deki fil. Be3–h6 ile değiştirirsen siyah karelerde (f6, g7, h6) delikler açılır, vezirin h6'ya girer."
+    }
+   ],
+   "puzzles": "grandPrix",
+   "games": [
+    "anderssen-wyvill-1851"
+   ]
+  },
+  {
+   "id": "frenchAdv",
+   "group": "Beyaz · Fransız",
+   "side": "w",
+   "name": "Fransız İlerleme + Milner-Barry Gambiti",
+   "tagline": "e5 piyonu şah kanadını keser, Bd3 h7'ye bakar.",
+   "summary": "3.e5 ile siyahın şah kanadından yerini çalarsın. Siyahın Nf6 karesi yoktur, şahı az savunucuyla kalır. Siyah ...Qb6 ile d4'e çullanırsa Milner-Barry Gambiti var: d4 piyonunu ver, gelişimde öne geç, Re1 ve Nb5 ile saldır.",
+   "lines": [
+    {
+     "name": "Milner-Barry: 5...Qb6 6.Bd3",
+     "moves": [
+      "e4",
+      "e6",
+      "d4",
+      "d5",
+      "e5",
+      "c5",
+      "c3",
+      "Nc6",
+      "Nf3",
+      "Qb6",
+      "Bd3",
+      "cxd4",
+      "cxd4",
+      "Bd7",
+      "O-O",
+      "Nxd4",
+      "Nxd4",
+      "Qxd4",
+      "Nc3"
+     ],
+     "why": {
+      "4": "e5: Siyahın şah kanadına f6 karesi yok. Şah az savunucuyla kalacak.",
+      "10": "Bd3: Fil h7'ye bakıyor. d4 piyonunu korumuyor, bilerek!",
+      "14": "Rok: Gambit hazır.",
+      "18": "Nc3: Bir piyon eksiğin var (siyah ...Qxe5 ile ikincisini de alabilir). Karşılığında Nb5, Re1 ve Qe2 ile siyah şah ortada sıkışıyor."
+     }
+    },
+    {
+     "name": "Sağlam: 5...Bd7 6.a3",
+     "moves": [
+      "e4",
+      "e6",
+      "d4",
+      "d5",
+      "e5",
+      "c5",
+      "c3",
+      "Nc6",
+      "Nf3",
+      "Bd7",
+      "a3",
+      "Qb6",
+      "b4"
+     ],
+     "why": {
+      "10": "a3: b4 hazırlığı. Vezir kanadında yer kap.",
+      "12": "b4: c5'i baskıla. Merkez kilitli kalırsa şah kanadında h4–h5 ve Bd3 ile saldır."
+     }
+    }
+   ],
+   "map": {
+    "line": 1,
+    "ply": 13,
+    "caption": "Merkez kilitli (b4 sonrası, siyah oynayacak). Beyaz şah kanadına bakıyor.",
+    "targets": [
+     {
+      "sq": "h7",
+      "label": "Bd3 + Qc2 bataryası. Yunan hediyesi Bxh7+ burada doğar."
+     },
+     {
+      "sq": "f6",
+      "label": "e5 piyonu bu kareyi tutuyor. Siyah atı f6'ya gelemez."
+     },
+     {
+      "sq": "g7",
+      "label": "Vezir g4 veya h5'ten buraya baskı yapar."
+     }
+    ],
+    "arrows": [
+     {
+      "path": [
+       "f1",
+       "d3"
+      ],
+      "label": "Bd3: h7'ye bak"
+     },
+     {
+      "path": [
+       "d1",
+       "c2"
+      ],
+      "label": "Qc2: batarya"
+     },
+     {
+      "path": [
+       "h2",
+       "h4"
+      ],
+      "label": "h4–h5: şah kanadında yer"
+     },
+     {
+      "path": [
+       "f3",
+       "g5"
+      ],
+      "label": "Ng5: h7 ve e6"
+     }
+    ],
+    "breaks": [
+     "f4–f5: Merkez kilitliyken şah kanadının kırılması (önce Nf3 başka yere gitmeli).",
+     "Siyah ...f6 ile e5'i sorarsa exf6 sonrası e6 zayıflar."
+    ],
+    "ifThen": [
+     {
+      "if": "Siyah ...Qb6 ile d4'e baskı yaparsa",
+      "then": "Bd3! ve Milner-Barry. Ya da sağlam istersen a3 ve b4."
+     },
+     {
+      "if": "Siyah ...f6 ile merkezi kırarsa",
+      "then": "Nxf6'ya izin verme. exf6 ve e6 zayıflığı, Qe2 ile baskı."
+     },
+     {
+      "if": "Siyah ...Nge7–f5 ile d4'e çullanırsa",
+      "then": "Nf5'i g4 ile kovmaya hazır ol (önce h3 gerekirse)."
+     }
+    ]
+   },
+   "quiz": [
+    {
+     "line": 0,
+     "ply": 10,
+     "q": "Bu bir gambit. Bd3'ten sonra fil hangi kareye bakıyor? Siyah rok yaparsa en zayıf karesi orası olur.",
+     "answer": [
+      "h7"
+     ],
+     "explain": "h7. Bd3 artı Qc2 (veya Qe2) bataryası Yunan hediyesi Bxh7+ fırsatlarını hazırlar. e5 piyonu da siyahın atını f6'dan uzak tutuyor."
+    }
+   ],
+   "puzzles": "frenchAdv",
+   "games": []
+  },
+  {
+   "id": "caroAdv",
+   "group": "Beyaz · Caro-Kann",
+   "side": "w",
+   "name": "Caro-Kann İlerleme: g4 ile kovala",
+   "tagline": "f5 filine g4 ile saldır, h4–h5 ile şah kanadını işgal et.",
+   "summary": "3.e5 Bf5 sonrası siyahın fili f5'te güzel durur. Sen g4 ve h4 piyonlarıyla onu kovalarsın. Şah kanadında yer kazanırsın, siyahın kısa rokunu tehlikeli hale getirirsin. Kasparov–Karpov 2001 bunun en net örneği.",
+   "lines": [
+    {
+     "name": "Bayonet: 4.Nc3 e6 5.g4",
+     "moves": [
+      "e4",
+      "c6",
+      "d4",
+      "d5",
+      "e5",
+      "Bf5",
+      "Nc3",
+      "e6",
+      "g4",
+      "Bg6",
+      "Nge2",
+      "Ne7",
+      "Nf4",
+      "c5",
+      "dxc5",
+      "Nd7",
+      "h4"
+     ],
+     "why": {
+      "6": "Nc3: Hızlı gelişim, g4 için hazırlık.",
+      "8": "g4!: Fil kovalanıyor. Şah kanadında yer.",
+      "12": "Nf4: g6 filine saldırı. Nxg6 ile fil çiftini al.",
+      "16": "h4: Piyonlar ilerliyor. h5 ile filin kaçış yolunu kapat."
+     }
+    },
+    {
+     "name": "3...c5 4.dxc5 (Tal–Botvinnik 1961)",
+     "moves": [
+      "e4",
+      "c6",
+      "d4",
+      "d5",
+      "e5",
+      "c5",
+      "dxc5",
+      "e6",
+      "Qg4",
+      "Nc6",
+      "Nf3",
+      "Qc7",
+      "Bb5"
+     ],
+     "why": {
+      "6": "dxc5: Piyonu al, siyah geri almak için zaman harcasın.",
+      "8": "Qg4: Vezir g7'ye bakıyor. Siyah filini g7'ye çıkaramıyor.",
+      "12": "Bb5: c6'yı çivile. e5 piyonun sağlam kalsın."
+     }
+    }
+   ],
+   "map": {
+    "line": 0,
+    "ply": 17,
+    "caption": "h4 sonrası (siyah oynayacak). Şah kanadı beyazın.",
+    "targets": [
+     {
+      "sq": "g6",
+      "label": "Siyahın fili. Nf4 ve h5 ile kovalanacak ya da alınacak."
+     },
+     {
+      "sq": "h7",
+      "label": "Siyah kısa rok yaparsa h piyonları sütunu açar."
+     },
+     {
+      "sq": "f6",
+      "label": "e5 piyonu tutuyor. Siyahın atı buraya gelemez."
+     }
+    ],
+    "arrows": [
+     {
+      "path": [
+       "h4",
+       "h5"
+      ],
+      "label": "h5: fili kovala"
+     },
+     {
+      "path": [
+       "f4",
+       "g6"
+      ],
+      "label": "Nxg6: fil çifti"
+     },
+     {
+      "path": [
+       "f1",
+       "g2"
+      ],
+      "label": "Bg2: e4 ve d5'e baskı"
+     },
+     {
+      "path": [
+       "d1",
+       "e2"
+      ],
+      "label": "Qe2 ve uzun rok"
+     }
+    ],
+    "breaks": [
+     "g4–g5 ve h4–h5: Şah kanadı piyon fırtınası.",
+     "f4–f5: e6'yı kırar, şah kanadında sütun açar."
+    ],
+    "ifThen": [
+     {
+      "if": "Siyah ...h5 ile g4'ü sorarsa",
+      "then": "gxh5 veya g5. Şah kanadı açılırsa uzun rok ile saldırıyı sürdür."
+     },
+     {
+      "if": "Siyah ...c5 ile merkezi kırarsa",
+      "then": "dxc5 ve Bb5 veya Be3. e5 piyonunu bırakma."
+     },
+     {
+      "if": "Siyah 3...Bf5 yerine 3...c5 oynarsa",
+      "then": "4.dxc5 e6 5.Qg4! (Tal'ın yolu)."
+     }
+    ]
+   },
+   "quiz": [
+    {
+     "line": 0,
+     "ply": 8,
+     "q": "Siyahın fili f5'te güzel duruyor. Hangi piyonla onu tempo kazanarak kovalarsın?",
+     "answer": [
+      "g4"
+     ],
+     "explain": "g4! Fil g6'ya kaçar. Sonra Nge2–f4 ve h4–h5 ile fil yine kovalanır. Şah kanadı senin olur."
+    }
+   ],
+   "puzzles": "caroAdv",
+   "games": [
+    "kasparov-karpov-2001",
+    "tal-golombek-1958"
+   ]
+  },
+  {
+   "id": "scandi",
+   "group": "Beyaz · Diğer",
+   "side": "w",
+   "name": "Skandinav'a karşı",
+   "tagline": "Vezire tempoyla vur, uzun rok yap, g4 ile saldır.",
+   "summary": "Siyahın veziri erken çıkar. Sen Nc3, d4, Nf3, Bc4 ve Bd2 ile tempo kazanırsın. Sonra uzun rok yapıp g4–g5 ile şah kanadına yürüyebilirsin.",
+   "lines": [
+    {
+     "name": "3...Qa5",
+     "moves": [
+      "e4",
+      "d5",
+      "exd5",
+      "Qxd5",
+      "Nc3",
+      "Qa5",
+      "d4",
+      "Nf6",
+      "Nf3",
+      "c6",
+      "Bc4",
+      "Bf5",
+      "Bd2",
+      "e6",
+      "Qe2"
+     ],
+     "why": {
+      "4": "Nc3: Vezire tempoyla saldır.",
+      "10": "Bc4: Fil f7'ye bakıyor.",
+      "12": "Bd2: Nd5 açmazlarına hazırlık. Vezir a5'te rahatsız.",
+      "14": "Qe2: Uzun rok, sonra g4 ile Bf5'i kovala."
+     }
+    },
+    {
+     "name": "3...Qd6",
+     "moves": [
+      "e4",
+      "d5",
+      "exd5",
+      "Qxd5",
+      "Nc3",
+      "Qd6",
+      "d4",
+      "Nf6",
+      "Nf3",
+      "a6",
+      "Bc4"
+     ],
+     "why": {
+      "4": "Nc3: Yine tempo.",
+      "10": "Bc4: Geliş ve rok. Nb5 veya Ne4 ile vezire tempo kazanmaya bak."
+     }
+    }
+   ],
+   "map": {
+    "line": 0,
+    "ply": 15,
+    "caption": "Qe2 sonrası (siyah oynayacak).",
+    "targets": [
+     {
+      "sq": "f5",
+      "label": "Fil g4 ile kovalanır."
+     },
+     {
+      "sq": "e6",
+      "label": "Nd5 veya d5 ile kırılma noktası."
+     },
+     {
+      "sq": "a5",
+      "label": "Vezir: Nd5 ve Nb5 hileleri."
+     }
+    ],
+    "arrows": [
+     {
+      "path": [
+       "g2",
+       "g4"
+      ],
+      "label": "g4: fili kovala"
+     },
+     {
+      "path": [
+       "c3",
+       "d5"
+      ],
+      "label": "Nd5 açmaz fikri"
+     },
+     {
+      "path": [
+       "f3",
+       "e5"
+      ],
+      "label": "Ne5: f7 ve c6"
+     }
+    ],
+    "breaks": [
+     "g4–g5: Nf6'yı kovar.",
+     "d4–d5: Merkezi açar."
+    ],
+    "ifThen": [
+     {
+      "if": "Siyah ...Bg4 ile atı çivilerse",
+      "then": "h3 ve gerekirse g4. Fili sor."
+     },
+     {
+      "if": "Siyah 2...Nf6 oynarsa",
+      "then": "3.d4 ve c4 ile piyonu tut ya da 3.Nf3 ile geliş."
+     }
+    ]
+   },
+   "quiz": [],
+   "puzzles": "scandi",
+   "games": [
+    "morphy-anderssen-1858"
+   ]
+  },
+  {
+   "id": "pirc",
+   "group": "Beyaz · Diğer",
+   "side": "w",
+   "name": "Pirc / Modern'e karşı Avusturya Atağı",
+   "tagline": "f4 ve e5 ile merkezden şah kanadına.",
+   "summary": "Siyah merkezi sana bırakır. Sen e4, d4 ve f4 ile üç piyonla merkezi alırsın. Sonra e5 ile siyahın atını kovarsın, Qe1–h4 ve f5 ile saldırırsın.",
+   "lines": [
+    {
+     "name": "Avusturya: 4.f4",
+     "moves": [
+      "e4",
+      "d6",
+      "d4",
+      "Nf6",
+      "Nc3",
+      "g6",
+      "f4",
+      "Bg7",
+      "Nf3",
+      "O-O",
+      "Bd3",
+      "Na6",
+      "O-O",
+      "c5",
+      "d5"
+     ],
+     "why": {
+      "6": "f4: Üç piyon merkezde. e5 itişi siyah atı f6'dan kovar.",
+      "10": "Bd3: Fil h7'ye bakıyor.",
+      "14": "d5: Merkezi kapat. Plan: Qe1–h4, f5, Bh6."
+     }
+    }
+   ],
+   "map": {
+    "line": 0,
+    "ply": 15,
+    "caption": "d5 sonrası (siyah oynayacak).",
+    "targets": [
+     {
+      "sq": "f6",
+      "label": "e5 ile kovalanacak at. Şahın savunucusu."
+     },
+     {
+      "sq": "g7",
+      "label": "Bh6 ile değiştir."
+     },
+     {
+      "sq": "h7",
+      "label": "Bd3 ve Qh4 hedefi."
+     }
+    ],
+    "arrows": [
+     {
+      "path": [
+       "e4",
+       "e5"
+      ],
+      "label": "e5: atı kovala"
+     },
+     {
+      "path": [
+       "d1",
+       "e1",
+       "h4"
+      ],
+      "label": "Qe1–h4"
+     },
+     {
+      "path": [
+       "f4",
+       "f5"
+      ],
+      "label": "f5 kırılması"
+     }
+    ],
+    "breaks": [
+     "e4–e5",
+     "f4–f5"
+    ],
+    "ifThen": [
+     {
+      "if": "Siyah ...c5 ile merkezi sorarsa",
+      "then": "d5 ile kapat, şah kanadına git."
+     },
+     {
+      "if": "Siyah ...e5 oynarsa",
+      "then": "dxe5 dxe5 fxe5 ya da f5 ile yer kap."
+     }
+    ]
+   },
+   "quiz": [],
+   "puzzles": "pirc",
+   "games": []
+  },
+  {
+   "id": "twoKnB",
+   "group": "Siyah · 1.e4'e karşı",
+   "side": "b",
+   "name": "1...e5 ve İki At Savunması",
+   "tagline": "3...Nf6: Beyaza 'saldır bakalım' de.",
+   "summary": "1...e5 2.Nf3 Nc6 3.Bc4 Nf6 ile beyazı hemen karar vermeye zorlarsın. 4.Ng5'e 4...d5 5.exd5 Na5 ile piyon verip gelişim ve inisiyatif alırsın. 4.d4'e merkezi açar, 4.d3'e şah kanadında ...h6, ...Nh5–f4 ile oynarsın. Beyazın f2'si hep hedeftir.",
+   "lines": [
+    {
+     "name": "4.Ng5 d5 5.exd5 Na5",
+     "moves": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bc4",
+      "Nf6",
+      "Ng5",
+      "d5",
+      "exd5",
+      "Na5",
+      "Bb5+",
+      "c6",
+      "dxc6",
+      "bxc6",
+      "Be2",
+      "h6",
+      "Nf3",
+      "e4",
+      "Ne5",
+      "Bd6"
+     ],
+     "why": {
+      "7": "...d5!: f7'yi korumanın en aktif yolu. Hattı kapat ve merkezi aç.",
+      "9": "...Na5!: 5...Nxd5? Fried Liver'a gider. Atı c4 filine saldırt.",
+      "13": "...bxc6: Piyon eksiğin var ama hatların açık, taşların hızlı.",
+      "15": "...h6: At g5'ten kovalanıyor.",
+      "17": "...e4: At yine kovalanıyor. Beyaz atları kenarda, sen önündesin.",
+      "19": "...Bd6: Geliş, rok ve ...Qc7. Beyazın e5 atı ve şahı hedefin."
+     }
+    },
+    {
+     "name": "4.d4 exd4 5.O-O Nxe4",
+     "moves": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bc4",
+      "Nf6",
+      "d4",
+      "exd4",
+      "O-O",
+      "Nxe4",
+      "Re1",
+      "d5",
+      "Bxd5",
+      "Qxd5",
+      "Nc3",
+      "Qa5",
+      "Nxe4",
+      "Be6"
+     ],
+     "why": {
+      "9": "...Nxe4: Merkez piyonunu al.",
+      "11": "...d5!: Taşı geri ver ama gelişimi koru.",
+      "15": "...Qa5: Vezir güvende.",
+      "17": "...Be6: Uzun rok yapıp beyaz şaha piyonlarla gidebilirsin."
+     }
+    },
+    {
+     "name": "4.d3 (sakin İtalyan)",
+     "moves": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bc4",
+      "Nf6",
+      "d3",
+      "Be7",
+      "O-O",
+      "O-O",
+      "Re1",
+      "d6",
+      "c3",
+      "Na5",
+      "Bb5",
+      "a6",
+      "Ba4",
+      "b5",
+      "Bc2",
+      "c5"
+     ],
+     "why": {
+      "7": "...Be7: Sağlam. Planın şah kanadı: ...h6, ...Nh7 veya ...Ne8, ...f5.",
+      "13": "...Na5: Bc4 filini sor.",
+      "17": "...b5: Fil kovalanıyor.",
+      "19": "...c5: Merkezde yer. Sonra ...Re8, ...Bf8, ...g6 ve ...Nh5–f4 ile şah kanadı."
+     }
+    },
+    {
+     "name": "3.Bb5 (Ruy Lopez) a6",
+     "moves": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bb5",
+      "a6",
+      "Ba4",
+      "Nf6",
+      "O-O",
+      "Be7",
+      "Re1",
+      "b5",
+      "Bb3",
+      "d6",
+      "c3",
+      "O-O"
+     ],
+     "why": {
+      "5": "...a6: Fili sor.",
+      "11": "...b5: Fil b3'e. Bu fil f7'ye bakar, dikkat!",
+      "15": "Rok: Sonra ...Na5 ve ...c5 ile vezir kanadında yer. Beyaz d4 yaparsa merkez açılır."
+     }
+    },
+    {
+     "name": "3.d4 (İskoç)",
+     "moves": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "d4",
+      "exd4",
+      "Nxd4",
+      "Bc5",
+      "Be3",
+      "Qf6",
+      "c3",
+      "Nge7"
+     ],
+     "why": {
+      "7": "...Bc5: Fil d4 atına saldırıyor.",
+      "9": "...Qf6: d4 atına ikinci baskı. Beyazın f2'si de hedef.",
+      "11": "...Nge7: Geliş ve rok. ...d5 kırılması hazır."
+     }
+    }
+   ],
+   "map": {
+    "line": 0,
+    "ply": 20,
+    "caption": "10...Bd6 sonrası (beyaz oynayacak). Siyahın saldırı haritası.",
+    "targets": [
+     {
+      "sq": "e5",
+      "label": "Beyaz at burada çok iyi duruyor ama tek. ...Bxe5 ya da ...Qc7 ile sor."
+     },
+     {
+      "sq": "f2",
+      "label": "Beyazın zayıf karesi. ...Qd4 ve ...Bc5 ile hedef olur."
+     },
+     {
+      "sq": "h2",
+      "label": "Beyaz kısa rok yaparsa ...Bd6 bu kareye bakar."
+     }
+    ],
+    "arrows": [
+     {
+      "path": [
+       "d8",
+       "c7"
+      ],
+      "label": "...Qc7: e5'e baskı"
+     },
+     {
+      "path": [
+       "e8",
+       "g8"
+      ],
+      "label": "Rok"
+     },
+     {
+      "path": [
+       "d6",
+       "h2"
+      ],
+      "label": "At gidince Bd6–h2 diyagonali"
+     },
+     {
+      "path": [
+       "f6",
+       "g4"
+      ],
+      "label": "...Ng4 hileleri"
+     }
+    ],
+    "breaks": [
+     "...d5 (4. hamle): Kendi kırılmanı geciktirme.",
+     "...e4: Beyazın atını kovar, şah kanadında yer kazandırır.",
+     "...f5 (sakin hatlarda): Şah kanadı saldırısı."
+    ],
+    "ifThen": [
+     {
+      "if": "Beyaz 4.Ng5 oynarsa",
+      "then": "4...d5 5.exd5 Na5! Asla 5...Nxd5? değil."
+     },
+     {
+      "if": "Beyaz 4.d3 ile sakin oynarsa",
+      "then": "Sağlam geliş, ...h6 ile Ng5/Bg5'i yasakla, sonra ...Nh5–f4 veya ...f5."
+     },
+     {
+      "if": "Beyaz 4.Nc3 oynarsa",
+      "then": "4...Nxe4! 5.Nxe4 d5. Çatal hilesi, taşı geri alırsın."
+     },
+     {
+      "if": "Beyaz 3.Bb5 veya 3.d4 oynarsa",
+      "then": "Repertuvardaki kısa hatlara bak. Fikir aynı: hızlı geliş, f2'ye göz kulak."
+     }
+    ]
+   },
+   "quiz": [
+    {
+     "line": 0,
+     "ply": 9,
+     "q": "Beyaz 5.exd5 aldı. Bu pozisyonda 5...Nxd5? Fried Liver'a götürür. Atı nereye götürürsün?",
+     "answer": [
+      "a5"
+     ],
+     "explain": "5...Na5! At c4 filine saldırır, siyah piyon karşılığında gelişim ve fil çifti kazanır."
+    },
+    {
+     "line": 0,
+     "ply": 16,
+     "q": "At f3'e kaçtı. Hangi piyonu sürüp onu tekrar kovalarsın?",
+     "answer": [
+      "e4"
+     ],
+     "explain": "...e4! At e5'e gitmek zorunda kalır. Siyah tempoyla yer kazanır."
+    }
+   ],
+   "puzzles": "twoKnB",
+   "games": [
+    "anderssen-dufresne-1861",
+    "lichtenhein-morphy-1857"
+   ]
+  },
+  {
+   "id": "kid",
+   "group": "Siyah · 1.d4'e karşı",
+   "side": "b",
+   "name": "Şah Hint Savunması",
+   "tagline": "Merkez kilitlenir, sen ...f5–f4, ...g5–g4 ile şaha yürürsün.",
+   "summary": "Beyaz vezir kanadında ilerlerken sen şah kanadında piyon fırtınası yaparsın. Kim önce varırsa kazanır. Senin hedefin beyaz şah, onunki ise yalnızca c7. Kasparov ve Tal bunu çok sevdi. 1500 seviyesinde planı en basit savunmalardan biri.",
+   "lines": [
+    {
+     "name": "Klasik: Mar del Plata",
+     "moves": [
+      "d4",
+      "Nf6",
+      "c4",
+      "g6",
+      "Nc3",
+      "Bg7",
+      "e4",
+      "d6",
+      "Nf3",
+      "O-O",
+      "Be2",
+      "e5",
+      "O-O",
+      "Nc6",
+      "d5",
+      "Ne7",
+      "Ne1",
+      "Nd7",
+      "Be3",
+      "f5",
+      "f3",
+      "f4",
+      "Bf2",
+      "g5"
+     ],
+     "why": {
+      "11": "...e5: Merkezde hak iddia et.",
+      "15": "...Ne7: At şah kanadına gidiyor (g6'ya).",
+      "17": "...Nd7: f5 için yol açıldı.",
+      "19": "...f5!: Fırtına başlıyor.",
+      "21": "...f4: Fil e3'ten kovalandı. Kilitli merkez, şah kanadı tamamen senin.",
+      "23": "...g5: Sonra ...Ng6, ...Rf7, ...h5, ...g4. Beyaz şah hedefte."
+     }
+    },
+    {
+     "name": "Sämisch: 5.f3",
+     "moves": [
+      "d4",
+      "Nf6",
+      "c4",
+      "g6",
+      "Nc3",
+      "Bg7",
+      "e4",
+      "d6",
+      "f3",
+      "O-O",
+      "Be3",
+      "e5",
+      "d5",
+      "Nh5",
+      "Qd2",
+      "f5"
+     ],
+     "why": {
+      "11": "...e5: Merkez hamlesi.",
+      "13": "...Nh5: f5 için yol aç, f4 karesine göz dik.",
+      "15": "...f5: Kırılma. Beyaz uzun rok yaparsa sen de vezir kanadında ...c6 ve ...b5 ile oynarsın."
+     }
+    },
+    {
+     "name": "Londra kurulumuna karşı",
+     "moves": [
+      "d4",
+      "Nf6",
+      "Nf3",
+      "g6",
+      "Bf4",
+      "Bg7",
+      "e3",
+      "O-O",
+      "Be2",
+      "d6",
+      "O-O",
+      "Nbd7",
+      "h3",
+      "Qe8",
+      "c4",
+      "e5",
+      "Bh2"
+     ],
+     "why": {
+      "11": "...Nbd7 ve ...Qe8: e5 hazırlığı.",
+      "15": "...e5!: Fil kovalandı. Sonra ...e4 ile atı f3'ten kov, ...Nh5 ve ...f5 ile şah kanadına."
+     }
+    },
+    {
+     "name": "Fianchetto: g3",
+     "moves": [
+      "d4",
+      "Nf6",
+      "c4",
+      "g6",
+      "Nf3",
+      "Bg7",
+      "g3",
+      "O-O",
+      "Bg2",
+      "d6",
+      "O-O",
+      "Nbd7",
+      "Nc3",
+      "e5",
+      "e4",
+      "c6"
+     ],
+     "why": {
+      "13": "...e5: Klasik merkez.",
+      "15": "...c6: Esnek. ...Qb6 veya ...exd4 ve ...Re8 ile e4'e baskı. Botvinnik–Tal 1960'a bak."
+     }
+    }
+   ],
+   "map": {
+    "line": 0,
+    "ply": 24,
+    "caption": "12...g5 sonrası (beyaz oynayacak). Klasik Şah Hint fırtınası.",
+    "targets": [
+     {
+      "sq": "g2",
+      "label": "Fırtınanın hedefi. ...g4–g3 ile buraya vurulur."
+     },
+     {
+      "sq": "h2",
+      "label": "...g3 sonrası h sütunu açılır."
+     },
+     {
+      "sq": "f3",
+      "label": "Beyazın piyon zincirinin başı. ...g4 ile kırılır."
+     },
+     {
+      "sq": "e3",
+      "label": "...f4 bu kareyi tutuyor. Fili kovaladın."
+     }
+    ],
+    "arrows": [
+     {
+      "path": [
+       "g5",
+       "g4"
+      ],
+      "label": "...g4 kırılması"
+     },
+     {
+      "path": [
+       "e7",
+       "g6"
+      ],
+      "label": "...Ng6: fırtınaya destek"
+     },
+     {
+      "path": [
+       "f8",
+       "f7"
+      ],
+      "label": "...Rf7–g7 kale transferi"
+     },
+     {
+      "path": [
+       "h7",
+       "h5"
+      ],
+      "label": "...h5 ile g4'e destek"
+     }
+    ],
+    "breaks": [
+     "...f5 (9-10. hamle): Fırtınanın başlangıcı.",
+     "...f4: Merkezi kilitle, beyazın siyah kareli filini kovala.",
+     "...g4: Şah kanadını patlat. Gerekirse piyon feda et."
+    ],
+    "ifThen": [
+     {
+      "if": "Beyaz vezir kanadında c5 ile ilerlerse",
+      "then": "Paniğe gerek yok. Vezir kanadını bırak, ...g4 ile hızlan. Kim önce varırsa."
+     },
+     {
+      "if": "Beyaz merkezi açarsa (dxe5)",
+      "then": "dxe5. Merkez açık, ...Nd4 ve ...f5 ile aktif ol."
+     },
+     {
+      "if": "Beyaz Londra (Bf4) oynarsa",
+      "then": "...d6, ...Nbd7, ...e5. Fili tempoyla kovala, sonra ...Nh5 ve ...f5."
+     },
+     {
+      "if": "Beyaz 1.c4 veya 1.Nf3 oynarsa",
+      "then": "Aynı kurulum: ...Nf6, ...g6, ...Bg7, ...O-O, ...d6, ...e5."
+     }
+    ]
+   },
+   "quiz": [
+    {
+     "line": 0,
+     "ply": 18,
+     "q": "Merkez kilitli. Şah kanadı fırtınasını hangi piyon hamlesiyle başlatırsın?",
+     "answer": [
+      "f5"
+     ],
+     "explain": "...f5! Şah Hint'in kalbi. Ardından ...f4, ...g5, ...g4 gelir. At d7'ye çekildiği için f piyonunun yolu açık."
+    },
+    {
+     "line": 0,
+     "ply": 24,
+     "q": "...g5'ten sonra fırtınanın bir sonraki adımı hangi kare?",
+     "answer": [
+      "g4"
+     ],
+     "explain": "...g4: f3 piyonunu sorar. Beyaz şaha giden hatlar açılır. Gerekirse ...h5 ve ...Ng6 ile desteklenir."
+    }
+   ],
+   "puzzles": "kid",
+   "games": [
+    "piket-kasparov-1989",
+    "botvinnik-tal-1960"
+   ]
+  }
+ ]
+}

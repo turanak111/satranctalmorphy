@@ -259,7 +259,20 @@ function puzzleSession(host, list, { title, sub, onFinish, explainSrc } = {}) {
 // ================= Claude: açıklama ve koç =================
 let sampleFn = null;
 async function initSample() { try { if (window.claude && window.claude.use) { sampleFn = await window.claude.use("sample"); } } catch (e) { sampleFn = null; }
-  if (sampleFn) { try { const l = await sampleFn.limits(); sampleTools = !!(l && l.tools); } catch (e) { sampleTools = false; } } if (sampleFn && location.hash === "#koc") route(); }
+  if (sampleFn) { try { const l = await sampleFn.limits(); sampleTools = !!(l && l.tools); } catch (e) { sampleTools = false; } }
+  sampleReady = true; aiWaiters.forEach(f => f()); aiWaiters.clear();
+  if (sampleFn && location.hash === "#koc") route(); }
+// claude.ai'de koç sayfa çizildikten birkaç saniye sonra hazır olur: kutuyu o zaman kur
+let sampleReady = false;
+const aiWaiters = new Set();
+function whenAi(el, mount) {
+  if (!el) return;
+  if (aiReady()) { mount(); return; }
+  const inClaude = !!(window.claude && window.claude.use) && !sampleReady;
+  el.hidden = false;
+  el.innerHTML = inClaude ? `<p class="small mute">Koç hazırlanıyor…</p>` : noAiHint();
+  if (inClaude) aiWaiters.add(() => { if (!el.isConnected) return; if (aiReady()) { el.innerHTML = ""; mount(); } else el.innerHTML = noAiHint(); });
+}
 // Kendi API anahtarınla (yalnızca bu tarayıcıda saklanır, yedeğe ve koda girmez)
 const AIKEY = "tal-akademisi-apikey", AIMODEL = "tal-akademisi-model";
 const MODELS = [["claude-opus-5-5", "Claude Opus 5.5 · en iyi açıklama (önerilen)"], ["claude-sonnet-5-5", "Claude Sonnet 5.5 · yaklaşık yarı fiyat"], ["claude-haiku-5-5", "Claude Haiku 5.5 · çok ucuz, daha yüzeysel"]];
@@ -839,8 +852,9 @@ function showMap(o, hl) {
 function viewOpening(id, tab = "map", onDrillDone) {
   const o = DATA.openingById[id]; if (!o) return viewOpenings();
   const tabs = [["map", "Saldırı haritası"], ["lines", "Hatlar"], ["drill", "Ezber"], ["quiz", "Planı bul"], ["puz", "Bulmacalar"]];
-  show(`<div class="stack-v"><div><a href="#acilislar" class="small">← Tüm açılışlar</a><h2>${esc(o.name)}</h2><p>${esc(o.summary)}</p></div><div class="tabs" role="group">${tabs.filter(t => t[0] !== "quiz" || o.quiz.length).map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === tab}">${n}</button>`).join("")}</div><div id="otab"></div><div class="panel"><h3>Koça sor</h3><p class="small mute">Bu açılışın haritasını ve hatlarını bilir, tahtadaki konumu görür. Ör. "Neden bu hamle?", "Rakip şunu oynarsa ne yaparım?", "Bu fedayı şurada yapabilir miyim?"</p><div id="ochat"></div></div></div>`);
-  if (aiReady()) mountChat($("#ochat"), openingChat(o)); else $("#ochat").innerHTML = noAiHint();
+  show(`<div class="stack-v"><div><a href="#acilislar" class="small">← Tüm açılışlar</a><h2>${esc(o.name)}</h2><p>${esc(o.summary)}</p></div><div class="tabs" role="group">${tabs.filter(t => t[0] !== "quiz" || o.quiz.length).map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === tab}">${n}</button>`).join("")}<button type="button" class="btn sm" id="ojump">Koça sor ↓</button></div><div id="otab"></div><div class="panel" id="ochatp"><h3>Koça sor</h3><p class="small mute">Bu açılışın haritasını ve hatlarını bilir, tahtadaki konumu görür. Ör. "Neden bu hamle?", "Rakip şunu oynarsa ne yaparım?", "Bu fedayı şurada yapabilir miyim?"</p><div id="ochat"></div></div></div>`);
+  whenAi($("#ochat"), () => mountChat($("#ochat"), openingChat(o)));
+  $("#ojump").onclick = () => { $("#ochatp").scrollIntoView({ behavior: "smooth", block: "start" }); const ta = $("#ochat textarea"); if (ta) setTimeout(() => ta.focus({ preventScroll: true }), 400); };
   $$("[data-t]").forEach(b => b.onclick = () => { token++; $$("[data-t]").forEach(x => x.setAttribute("aria-pressed", x === b)); caption(""); render(b.dataset.t); });
   const host = $("#otab");
   function render(t) {

@@ -162,6 +162,16 @@ nav a .s{display:none}
 .loading{padding:40px 0;font-size:18px}
 .loading .meter{max-width:420px}
 .coach-out{white-space:pre-wrap}
+.chatbox{margin-top:12px}
+.chatlog{display:flex;flex-direction:column;gap:8px}
+.chatlog:empty{display:none}
+.msg{padding:10px 12px;border-radius:12px;white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;max-width:88%;background:var(--panel);border:1px solid var(--line)}
+.msg.coach{border-left:4px solid var(--red);background:var(--bg);border-radius:0 12px 12px 0}
+.msg.wait{color:var(--mute);font-style:italic}
+.chatin{margin-top:10px}
+.chatin label{display:block;margin-bottom:6px}
+.chatin textarea{min-height:64px;font-family:inherit;font-size:16px}
 .moment{all:unset;display:block;cursor:pointer;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
 .moment:hover{border-color:var(--red)}
 footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 32px;font-size:13px;color:var(--mute)}

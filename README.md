@@ -9,7 +9,7 @@ Chess.com rapid 1450 → 1600 hedefli, saldırı odaklı satranç antrenmanı. �
 - **Saldırı Kalıpları:** 14 motif, Lichess bulmaca veritabanından 710 bulmaca, aralıklı tekrar.
 - **Açılışlar:** 9 saldırı açılışı. Her biri için saldırı haritası (hedef kareler, oklar, piyon kırılmaları), hatlar, dril ve "planı bul" testi.
 - **Ustaların Oyunları:** Morphy, Tal ve açılış örnek oyunları, Türkçe yorumlar ve tahmin modu.
-- **Koç:** chess.com PGN'ini yapıştırıp oyunu tahtada gez. Yapay zekâ yorumu (Claude) için Koç sayfasına kendi Anthropic API anahtarını gir. Anahtar yalnızca o tarayıcının yerel deposunda durur, koda ve yedek dosyasına girmez. Koç; oyun yorumunu, tahmin modunda "neden benim hamlem değil de ustanınki?" sorusunu ve bulmacada yanlış hamlenin açıklamasını yapar.
+- **Koç:** chess.com PGN'ini yapıştırıp oyunu tahtada gez. Yapay zekâ yorumu (Claude) için Koç sayfasına kendi Anthropic API anahtarını gir. Anahtar yalnızca o tarayıcının yerel deposunda durur, koda ve yedek dosyasına girmez. Koçla sohbet edebilirsin: tahmin modunda ve bulmacada yanlış hamleden sonra neden öyle düşündüğünü yazarsın, koç cevap verir, sen itiraz edersin. Kendi oyununda da tahtadaki konumu sorabilirsin. Koç hatları chess.js ile kurallara göre kontrol eder (motor değildir). claude.ai'deki kopyada anahtar gerekmez, Claude hesabınla çalışır.
 - **12 Hafta:** 1–6 Morphy dönemi, 7–12 Tal dönemi; puan grafiği, hata günlüğü, yedek alma.
 
 İlerleme tarayıcının yerel deposunda tutulur. Telefonda "Ana ekrana ekle" ile uygulama gibi açılır.

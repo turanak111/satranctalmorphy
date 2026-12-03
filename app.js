@@ -204,9 +204,9 @@ function puzzleSession(host, list, { title, sub, onFinish, explainSrc } = {}) {
     }
     prog();
     const p = list[idx]; const ch = new Chess(p.fen); const solver = ch.turn() === "w" ? "b" : "w";
-    let step = 0, mistakes = 0, finished = false; const wrongs = []; let missFen = null;
+    let step = 0, mistakes = 0, finished = false; const wrongs = []; let missFen = null, missRight = null;
     const tags = (p.th || []).map(t => THEME_TR[t]).filter(Boolean).slice(0, 4);
-    $("#pbody", host).innerHTML = `<p><b>${solver === "w" ? "Beyaz" : "Siyah"} oynuyor ve kazanıyor.</b> <span class="mute small">Puan ~${esc(p.r)}</span></p><div>${tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div><div id="pfb" class="fb info">Önce rakibin son hamlesine bak. Şahlar, almalar, tehditler. Sonra hattın tamamını kafanda bitir.</div><div class="btns"><button class="btn sm" id="ph" type="button">İpucu</button><button class="btn sm" id="ps" type="button">Çözümü göster</button><button class="btn sm" id="pw" type="button" hidden>Neden işe yarıyor?</button><button class="btn pri" id="pn" type="button" hidden>Sonraki</button><a class="btn sm" href="https://lichess.org/training/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">Lichess'te aç</a></div><div id="pwm" hidden></div><div id="pwhy" hidden></div>`;
+    $("#pbody", host).innerHTML = `<p><b>${solver === "w" ? "Beyaz" : "Siyah"} oynuyor ve kazanıyor.</b> <span class="mute small">Puan ~${esc(p.r)}</span></p><div>${tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div><div id="pfb" class="fb info">Önce rakibin son hamlesine bak. Şahlar, almalar, tehditler. Sonra hattın tamamını kafanda bitir.</div><div class="btns"><button class="btn sm" id="ph" type="button">İpucu</button><button class="btn sm" id="ps" type="button">Çözümü göster</button><button class="btn sm" id="pw" type="button" hidden>Neden işe yarıyor?</button><button class="btn pri" id="pn" type="button" hidden>Sonraki</button><a class="btn sm" href="https://lichess.org/training/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">Lichess'te aç</a></div><div id="peng" hidden></div><div id="pwm" hidden></div><div id="pwhy" hidden></div>`;
     const fb = (cls, t) => { const el = $("#pfb", host); if (el) { el.className = "fb " + cls; el.textContent = t; } caption(t); };
     setBoard({ chess: ch, orient: solver, movable: null, last: null });
     caption("Rakibin hamlesi oynanıyor…");
@@ -217,7 +217,12 @@ function puzzleSession(host, list, { title, sub, onFinish, explainSrc } = {}) {
       finished = true; B.movable = null; drawBoard(); caption(idx + 1 < list.length ? "Bulmaca bitti. Sonraki'ye geç." : "Son bulmaca bitti.");
       results[idx] = solvedClean; srsMark(S.srs, p.id, solvedClean);
       $("#pn", host).hidden = false; $("#ph", host).hidden = true; $("#ps", host).hidden = true;
-      if (aiReady()) { $("#pw", host).hidden = false; if (wrongs.length && missFen) mountChat($("#pwm", host), puzzleMissChat(p, missFen, wrongs)); }
+      let engNote = "";
+      if (wrongs.length && missFen && missRight) {
+        const mr = new Chess(missFen).move({ from: missRight.slice(0, 2), to: missRight.slice(2, 4), promotion: missRight[4] });
+        if (mr) showEngine($("#peng", host), missFen, [mr.san, wrongs[wrongs.length - 1]], ["Doğru hamle", "Senin"], t => { engNote = t; });
+      }
+      if (aiReady()) { $("#pw", host).hidden = false; if (wrongs.length && missFen) mountChat($("#pwm", host), puzzleMissChat(p, missFen, wrongs, () => engNote)); }
       $("#pn", host).focus();
     };
     B.onMove = async (from, to, legal) => {
@@ -234,7 +239,7 @@ function puzzleSession(host, list, { title, sub, onFinish, explainSrc } = {}) {
         play(p.moves[step]); step++; B.movable = solver; drawBoard(); updateTurn();
       } else {
         ch.undo(); mistakes++; shake(); drawBoard();
-        if (!missFen || missFen === ch.fen()) { missFen = ch.fen(); if (!wrongs.includes(m.san) && wrongs.length < 3) wrongs.push(m.san); }
+        if (!missFen || missFen === ch.fen()) { missFen = ch.fen(); missRight = p.moves[step]; if (!wrongs.includes(m.san) && wrongs.length < 3) wrongs.push(m.san); }
         fb("no", mistakes === 1 ? "Bu değil. Rakibin en iyi cevabı ne olurdu? Tekrar dene." : "Yine değil. İpucuna bakabilirsin.");
       }
     };
@@ -355,7 +360,7 @@ function moveFacts(fen, san) {
 const COACH_RULES = `Kurallar: Satranç motoru kullanmıyorsun. Aşağıdaki "kesin bilgiler" chess.js ile hesaplandı, doğrudur; onlara dayan. Hesaplayamadığın varyantı kesinmiş gibi yazma, emin değilsen "muhtemelen" de. Hamleleri SAN ile yaz ve yalnızca bu konumda yasal hamleleri kullan. Öğrencinin hamlesi de iyi bir alternatifse bunu açıkça söyle; ustanın hamlesi her zaman tek doğru değildir. İlk cevabın 6-9 kısa cümle olsun. Başlık, liste ya da markdown kullanma.`;
 const toolsOn = () => sampleFn ? sampleTools : true;
 const chatRules = () => `Bu bir sohbet: ilk cevabından sonra öğrenci sana yazabilir, itiraz edebilir, kendi fikrini savunabilir. Gerçek bir koç gibi konuş. Öğrencinin gerekçesini ciddiye al: fikrinde doğru olan kısmı söyle, sonra nerede bozulduğunu somut bir hatla göster. Fikri gerçekten çalışıyorsa bunu açıkça kabul et. Sorulan soruya cevap ver, önceki açıklamanı tekrarlama. Takip cevaplarında genelde 3-7 cümle yeter. Uygun olduğunda öğrenciyi düşündürecek tek bir soruyla bitirebilirsin, ama her mesajda değil.${toolsOn()
-  ? ` Elinde check_line aracı var: somut bir varyant ya da "bu hamle taş kaybettirir / mat yer" gibi bir iddiada bulunmadan önce hattı onunla oyna. Araç yalnızca kuralları bilir, konumu değerlendirmez; değerlendirme senin işin.`
+  ? ` Elinde check_line aracı var: somut bir varyant ya da "bu hamle taş kaybettirir / mat yer" gibi bir iddiada bulunmadan önce hattı onunla oyna. check_line yalnızca kuralları bilir. Bir hamlenin ya da hattın iyi mi kötü mü olduğu için engine_eval aracıyla Stockfish'e sor ve kararını motora dayandır; kendi tahminini motorun önüne koyma. Senin asıl işin motorun sonucunu öğrencinin anlayacağı fikirlere çevirmek: neden iyi, neden kötü, hangi plan. Motor skorunu söylerken piyon cinsinden ve kimin lehine olduğunu belirt. Motor çalışmazsa bunu söyle ve temkinli konuş.`
   : ` Hamleleri kontrol edecek bir aracın yok; varyant iddialarında temkinli ol.`}`;
 const plyNum = i => `${Math.floor(i / 2) + 1}${i % 2 ? "..." : "."}`;
 
@@ -409,6 +414,133 @@ function lineTool(getFen, withPly) {
   };
 }
 
+// ================= Motor: Stockfish 19 (tarayıcıda, Web Worker) =================
+// Önce hızlı WASM sürümü, olmazsa saf JavaScript (asm.js) sürümü. İkisi de olmazsa motor gizlenir.
+const ENGINES = [["wasm", "vendor/stockfish/stockfish-19-lite-single.js", 25000], ["asm", "vendor/stockfish/stockfish-19-asm.js", 60000]];
+const ENG = { w: null, kind: null, state: "off", p: null, q: Promise.resolve(), onLine: null };
+function engStatusChanged() { const el = $("#engset"); if (el) renderEngineStatus(el); }
+function engTry(src, ms) {
+  return new Promise((res, rej) => {
+    let w; try { w = new Worker(src); } catch (e) { return rej(e); }
+    const t = setTimeout(() => { w.terminate(); rej(new Error("timeout")); }, ms);
+    w.onerror = e => { clearTimeout(t); w.terminate(); rej(e); };
+    w.onmessage = ev => { if (String(ev.data).trim() === "uciok") { clearTimeout(t); res(w); } };
+    w.postMessage("uci");
+  });
+}
+function engine() {
+  if (ENG.p) return ENG.p;
+  ENG.state = "loading"; engStatusChanged();
+  ENG.p = (async () => {
+    for (const [kind, src, ms] of ENGINES) {
+      try {
+        const w = await engTry(src, ms);
+        w.onmessage = ev => { if (ENG.onLine) ENG.onLine(String(ev.data)); };
+        w.onerror = () => { ENG.state = "failed"; engStatusChanged(); };
+        w.postMessage("setoption name Hash value 16");
+        ENG.w = w; ENG.kind = kind; ENG.state = "ready"; engStatusChanged();
+        return w;
+      } catch (e) { /* sıradaki sürümü dene */ }
+    }
+    ENG.state = "failed"; engStatusChanged();
+    throw Object.assign(new Error("engine"), { code: "no_engine" });
+  })();
+  return ENG.p;
+}
+// Tek seferde tek arama. Skorlar sırası gelen taraf açısından: {cp} ya da {mate}.
+function engSearch(fen, { depth = 16, movetime = 3000, multipv = 1, searchmoves = null } = {}) {
+  const run = async () => {
+    const w = await engine();
+    return new Promise((res, rej) => {
+      const lines = {};
+      const guard = setTimeout(() => { w.postMessage("stop"); }, movetime + 4000);
+      const dead = setTimeout(() => { ENG.onLine = null; rej(Object.assign(new Error("engine"), { code: "no_engine" })); }, movetime + 15000);
+      ENG.onLine = line => {
+        if (line.startsWith("info ") && line.includes(" score ") && line.includes(" pv ") && !/ (lowerbound|upperbound)/.test(line)) {
+          const mp = +((line.match(/ multipv (\d+)/) || [])[1] || 1), d = +((line.match(/ depth (\d+)/) || [])[1] || 0);
+          const sm = line.match(/ score (cp|mate) (-?\d+)/);
+          if (sm) lines[mp] = { depth: d, [sm[1]]: +sm[2], pv: line.split(" pv ")[1].trim().split(/\s+/) };
+        } else if (line.startsWith("bestmove")) {
+          clearTimeout(guard); clearTimeout(dead); ENG.onLine = null;
+          res({ best: line.split(/\s+/)[1], lines: Object.keys(lines).sort((a, b) => a - b).map(k => lines[k]) });
+        }
+      };
+      w.postMessage(`setoption name MultiPV value ${multipv}`);
+      w.postMessage(`position fen ${fen}`);
+      w.postMessage(`go depth ${depth} movetime ${movetime}${searchmoves && searchmoves.length ? " searchmoves " + searchmoves.join(" ") : ""}`);
+    });
+  };
+  const p = ENG.q.then(run, run); ENG.q = p.catch(() => {}); return p;
+}
+const engVal = s => s.mate != null ? (s.mate > 0 ? 100 - s.mate : -100 - s.mate) : s.cp / 100;
+// sign: +1 sırası gelen taraf açısından, -1 öteki taraf açısından
+function fmtScore(s, sign = 1) {
+  if (s.mate != null) { const m = s.mate * sign; return m > 0 ? `M${m} (mat ediyor)` : m < 0 ? `-M${-m} (mat yiyor)` : "mat"; }
+  const v = sign * s.cp / 100; return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
+}
+function uciSan(fen, pv, max = 6) {
+  const ch = new Chess(fen), out = [];
+  for (const u of pv.slice(0, max)) { const m = ch.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); if (!m) break; out.push(m.san); }
+  return out;
+}
+const sanUci = (fen, san) => { const m = new Chess(fen).move(san, { sloppy: true }); return m ? m.from + m.to + (m.promotion || "") : null; };
+const engName = () => ENG.kind === "asm" ? "Stockfish 19 (yedek JS sürümü)" : "Stockfish 19 lite";
+// Aynı konumda birkaç hamleyi karşılaştırır; skorlar hamleyi yapan taraf açısından.
+async function engCompare(fen, sans) {
+  const ucis = sans.map(s => sanUci(fen, s));
+  const best = await engSearch(fen, { depth: 16, movetime: 2500 });
+  const cmp = await engSearch(fen, { depth: 16, movetime: 3000, multipv: ucis.filter(Boolean).length, searchmoves: ucis.filter(Boolean) });
+  const top = best.lines[0];
+  return {
+    depth: Math.min(top ? top.depth : 0, ...cmp.lines.map(l => l.depth)),
+    best: top ? { san: uciSan(fen, top.pv, 1)[0], score: top, line: uciSan(fen, top.pv, 6) } : null,
+    moves: sans.map((s, i) => { const l = cmp.lines.find(x => x.pv[0] === ucis[i]); return { san: s, score: l || null }; })
+  };
+}
+function engCompareText(r, labels) {
+  const parts = r.moves.map((m, i) => `${labels[i]} ${m.san} ${m.score ? fmtScore(m.score) : "?"}`);
+  const sameBest = r.best && r.moves.some(m => m.san === r.best.san);
+  return `${engName()}, derinlik ${r.depth}: ${parts.join(" · ")}.${r.best && !sameBest ? ` Motorun ilk tercihi ise ${r.best.san} ${fmtScore(r.best.score)}.` : ""}${r.best ? ` Motorun hattı: ${r.best.line.join(" ")}` : ""}`;
+}
+// Koçun motor aracı
+function engineTool(getFen, withPly) {
+  const props = { moves: { type: "array", items: { type: "string" }, description: 'Önce oynanacak SAN hamleleri, ör. ["Bxf6", "Qxf6"]. Boş dizi başlangıç konumunu değerlendirir.' } };
+  if (withPly) props.ply = { type: "integer", description: "Oyunun başından kaç yarım hamle sonrasından başlanacağı (0 = ilk konum)." };
+  return {
+    name: "engine_eval",
+    description: `Stockfish 19 motoruyla, ${withPly ? "oyunda ply yarım hamle sonrasındaki konumdan" : "ders konumundan (ilk mesajdaki FEN)"} başlayıp verilen hamleler oynandıktan sonraki konumu değerlendirir. Döndürür: değerlendirme (Beyaz açısından, piyon cinsinden; M mat), derinlik ve en iyi iki devam (SAN). Bir değerlendirme birkaç saniye sürer; bir cevapta en fazla 3-4 kez çağır.`,
+    schema: { type: "object", properties: props, required: withPly ? ["moves", "ply"] : ["moves"] },
+    async run(input) {
+      if (!input || typeof input !== "object") throw new Error("girdi bir nesne olmalı");
+      if (!Array.isArray(input.moves) || !input.moves.every(x => typeof x === "string")) throw new Error("moves bir metin dizisi olmalı");
+      const base = getFen(input), ch = new Chess(base), played = [];
+      for (const s of input.moves.slice(0, 16)) { const m = ch.move(String(s).trim(), { sloppy: true }); if (!m) return `"${s}" bu konumda yasal değil (yasal kısım: ${played.length ? lineSan(base, played) : "yok"}). Önce check_line ile hattı düzelt.`; played.push(m.san); }
+      if (ch.in_checkmate()) return `${lineSan(base, played)}: MAT.`;
+      if (ch.game_over()) return `${lineSan(base, played)}: oyun berabere bitti.`;
+      let r;
+      try { r = await engSearch(ch.fen(), { depth: 16, movetime: 3000, multipv: 2 }); }
+      catch (e) { throw new Error("Motor bu cihazda çalışmıyor; kurallara ve kendi bilgine göre devam et, bunu öğrenciye söyle."); }
+      const sign = ch.turn() === "w" ? 1 : -1, who = ch.turn() === "w" ? "Beyaz" : "Siyah";
+      const top = r.lines[0];
+      if (!top) return "Motor bu konumda değerlendirme vermedi.";
+      return `${played.length ? lineSan(base, played) + " sonrası" : "Başlangıç konumu"}, sıra ${who}. ${engName()}, derinlik ${top.depth}. Değerlendirme (Beyaz açısından): ${fmtScore(top, sign)}. En iyi devamlar: ${r.lines.map((l, i) => `${i + 1}) ${lineSan(ch.fen(), uciSan(ch.fen(), l.pv, 6))} (${fmtScore(l, sign)})`).join("; ")}.`;
+    }
+  };
+}
+function renderEngineStatus(el) {
+  const st = { off: "Henüz yüklenmedi. İlk kullanımda kendiliğinden yüklenir.", loading: "Yükleniyor…", ready: ENG.kind === "asm" ? "Hazır (yedek JavaScript sürümü: daha yavaş ama çalışıyor)." : "Hazır (hızlı WASM sürümü).", failed: "Bu cihazda ya da bu sayfada çalışmadı. Koç motorsuz devam eder." }[ENG.state];
+  el.innerHTML = `<h3>Motor</h3><p class="small">Stockfish 19 tarayıcında çalışır, internete ya da ücrete gerek yok. Tahmin modunda ve bulmacalarda hamleni puanlar, koç da hatları ona sorar.</p><div class="fb ${ENG.state === "ready" ? "ok" : ENG.state === "failed" ? "no" : "info"}" id="engst"></div>${ENG.state === "off" ? `<div class="btns"><button class="btn sm" id="engtry" type="button">Motoru şimdi dene</button></div>` : ""}`;
+  $("#engst", el).textContent = "Durum: " + st;
+  const b = $("#engtry", el); if (b) b.onclick = () => { engine().then(() => engSearch(new Chess().fen(), { depth: 10, movetime: 800 })).catch(() => {}); };
+}
+// Motor sonucunu bir kutuya yazar; motor yoksa kutuyu gizler.
+function showEngine(el, fen, sans, labels, onDone) {
+  if (!el || typeof Worker === "undefined") { if (el) el.hidden = true; return; }
+  el.hidden = false; el.className = "eng small"; el.textContent = "Motor hesaplıyor…";
+  engCompare(fen, sans).then(r => { const t = engCompareText(r, labels); if (el.isConnected) el.textContent = t; if (onDone) onDone(t); })
+    .catch(() => { if (el.isConnected) { el.textContent = "Motor bu cihazda çalışmadı."; } });
+}
+
 // ---------- Sohbet altyapısı ----------
 let sampleTools = false;
 const liveChats = new Set();
@@ -422,13 +554,13 @@ function echoContent(content) {
   const drop = new Set(["thinking", "redacted_thinking", "tool_use"]);
   return content.filter((b, i) => i >= fb || !drop.has(b.type));
 }
-async function apiChat(history, userContent, { onText, signal, tool }) {
+async function apiChat(history, userContent, { onText, signal, tools: tl }) {
   const key = apiKey(); if (!key) throw Object.assign(new Error("no key"), { code: "no_key" });
   const Anthropic = await loadSdk();
   const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
   const model = apiModel();
   const msgs = history.concat([{ role: "user", content: userContent }]); // yalnızca başarıda geri yazılır
-  const tools = tool ? [{ name: tool.name, description: tool.description, input_schema: tool.schema, eager_input_streaming: true }] : null;
+  const tools = tl && tl.length ? tl.map(t => ({ name: t.name, description: t.description, input_schema: t.schema, eager_input_streaming: true })) : null;
   let shown = "", rounds = 0, retries = 0;
   for (;;) {
     if (signal && signal.aborted) throw cancelled();
@@ -456,12 +588,16 @@ async function apiChat(history, userContent, { onText, signal, tool }) {
     msgs.push({ role: "assistant", content });
     if (msg.stop_reason === "pause_turn") { rounds++; continue; }
     if (!uses.length) break;
-    msgs.push({ role: "user", content: uses.map(u => {
-      try { return { type: "tool_result", tool_use_id: u.id, content: String(tool.run(u.input)) }; }
-      catch (e) { return { type: "tool_result", tool_use_id: u.id, is_error: true, content: "Hata: " + String(e && e.message || e) }; }
-    }) });
+    if (onText) onText(prefix + (text.trim() ? text + "\n\n" : "") + "(Koç hattı kontrol ediyor…)");
+    const results = [];
+    for (const u of uses) {
+      const t = (tl || []).find(x => x.name === u.name);
+      try { if (!t) throw new Error("bilinmeyen araç: " + u.name); results.push({ type: "tool_result", tool_use_id: u.id, content: String(await t.run(u.input)) }); }
+      catch (e) { results.push({ type: "tool_result", tool_use_id: u.id, is_error: true, content: "Hata: " + String(e && e.message || e) }); }
+      if (signal && signal.aborted) throw cancelled();
+    }
+    msgs.push({ role: "user", content: results });
     rounds++;
-    if (onText) onText(prefix + (text.trim() ? text + "\n\n" : "") + "(Koç hattı tahtada kontrol ediyor…)");
   }
   if (!shown.trim()) throw Object.assign(new Error("empty"), { code: "empty_completion" });
   return { text: shown, msgs };
@@ -475,19 +611,19 @@ async function chatSend(chat, body, onText) {
     let text;
     if (sampleFn) {
       const opts = { cache: false, modelTier: "complex", signal: ctl.signal, onText: ({ text }) => onText && onText(text) };
-      if (chat.tool && sampleTools) opts.tools = [{ name: chat.tool.name, description: chat.tool.description, inputSchema: chat.tool.schema, execute: input => chat.tool.run(input) }];
+      if (chat.tools && chat.tools.length && sampleTools) opts.tools = chat.tools.map(t => ({ name: t.name, description: t.description, inputSchema: t.schema, execute: input => t.run(input) }));
       text = (await sampleFn(chat.txt.concat([{ role: "user", content }]), opts)).text;
     } else {
-      const r = await apiChat(chat.api, content, { onText, signal: ctl.signal, tool: chat.tool });
+      const r = await apiChat(chat.api, content, { onText, signal: ctl.signal, tools: chat.tools });
       chat.api = r.msgs; text = r.text;
     }
     chat.txt.push({ role: "user", content }, { role: "assistant", content: text });
     return text;
   } finally { liveChats.delete(live); chat.live = null; }
 }
-// Koçla sohbet kutusu. o: {intro, tool, askLabel, reasoning, reasonLabel, autoStart, decorate, placeholder}
+// Koçla sohbet kutusu. o: {intro, tools, askLabel, reasoning, reasonLabel, autoStart, decorate, placeholder}
 function mountChat(host, o) {
-  const chat = { intro: o.intro, tool: o.tool, api: [], txt: [], busy: false, live: null };
+  const chat = { intro: o.intro, tools: o.tools || [], api: [], txt: [], busy: false, live: null };
   host.hidden = false; host.className = "chatbox";
   host.innerHTML = `<div class="chatlog" aria-live="polite"></div><div class="chatin"><label class="small"></label><textarea rows="3"></textarea><div class="btns"><button class="btn pri" type="button" data-send></button><button class="btn sm" type="button" data-stop hidden>Durdur</button></div><div class="fb no" data-err hidden></div></div>`;
   const log = $(".chatlog", host), lab = $("label", host), ta = $("textarea", host), sendBtn = $("[data-send]", host), stopBtn = $("[data-stop]", host), err = $("[data-err]", host);
@@ -527,7 +663,7 @@ function mountChat(host, o) {
 }
 
 // ---------- Bağlamlar: ilk mesajlar ----------
-function guessChat(g, target, wrong) {
+function guessChat(g, target, wrong, getEng = () => "") {
   const before = new Chess(); for (let i = 0; i < target; i++) before.move(g.moves[i]);
   const fen = before.fen(), hero = g.hero === "w" ? "Beyaz" : "Siyah", name = g.kind === "tal" ? "Tal" : g.kind === "morphy" ? "Morphy" : "usta";
   const cont = g.moves.slice(target, target + 8).map((s, k) => plyNum(target + k) + s).join(" ");
@@ -552,12 +688,12 @@ ${COACH_RULES}
 ${chatRules()}`;
   const last = wrong[wrong.length - 1];
   return {
-    intro, tool: lineTool(() => fen, false), reasoning: wrong.length > 0,
+    intro: () => intro + (getEng() ? `\n\nMotor sonucu (${hero} açısından, piyon cinsinden): ${getEng()}` : ""), tools: [lineTool(() => fen, false), engineTool(() => fen, false)], reasoning: wrong.length > 0,
     askLabel: wrong.length ? `Koça sor: neden ${last} değil de ${g.moves[target]}?` : `Koça sor: ${g.moves[target]} hamlesinin fikri ne?`,
     reasonLabel: wrong.length ? `${last} oynarken ne düşündün? Yazarsan koç senin fikrinden başlar (isteğe bağlı).` : ""
   };
 }
-function puzzleMissChat(p, fenAtMove, wrong) {
+function puzzleMissChat(p, fenAtMove, wrong, getEng = () => "") {
   const san = solutionSan(p), pos = new Chess(fenAtMove), last = wrong[wrong.length - 1];
   const intro = `Sen Türkçe konuşan, saldırı satrancı öğreten bir koçsun. Öğrencin chess.com rapid 1450 civarında.
 Bulmacada öğrenci yanlış hamle yaptı. Konum (FEN): ${fenAtMove}
@@ -573,7 +709,7 @@ ${wrong.map(w => "- Öğrenci " + moveFacts(fenAtMove, w)).join("\n")}
 Görev: Öğrencinin hamlesinin neden işe yaramadığını anlat: rakibin en iyi cevabı ne, hangi tehdit ya da kazanç kaçtı? Öğrenci kendi düşüncesini yazdıysa ona cevap vererek başla. Sonra doğru hamlenin fikrini anlat. Son cümlede bu kalıbı tanımak için tek işareti söyle.
 ${COACH_RULES}
 ${chatRules()}`;
-  return { intro, tool: lineTool(() => fenAtMove, false), reasoning: true, askLabel: `Benim hamlem (${last}) neden olmadı?`, reasonLabel: `${last} oynarken ne düşündün? (isteğe bağlı)` };
+  return { intro: () => intro + (getEng() ? `\n\nMotor sonucu (öğrencinin açısından, piyon cinsinden): ${getEng()}` : ""), tools: [lineTool(() => fenAtMove, false), engineTool(() => fenAtMove, false)], reasoning: true, askLabel: `Benim hamlem (${last}) neden olmadı?`, reasonLabel: `${last} oynarken ne düşündün? (isteğe bağlı)` };
 }
 function solutionSan(p) { const ch = new Chess(p.fen); return p.moves.map(u => ch.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); }
 function puzzleWhyChat(p) {
@@ -587,7 +723,7 @@ Lichess temaları: ${(p.th || []).join(", ")}
 
 Görev: Bu çözümün NEDEN işe yaradığını 4-6 kısa cümleyle anlat: hangi saldırı motifi, rakibin hangi taşı aşırı yüklü ya da savunmasız, rakip neden kurtulamıyor ve öğrencinin bir sonraki oyunda bu kalıbı tanıması için hangi işarete bakması gerektiği. Başlık ya da markdown kullanma. Satranç motoru kullanmıyorsun; emin olmadığın yerde "muhtemelen" de.
 ${chatRules()}`;
-  return { intro, tool: lineTool(() => fen, false), autoStart: true, askLabel: "Bu çözüm neden işe yarıyor?" };
+  return { intro, tools: [lineTool(() => fen, false), engineTool(() => fen, false)], autoStart: true, askLabel: "Bu çözüm neden işe yarıyor?" };
 }
 
 // ================= Görünümler =================
@@ -813,16 +949,20 @@ function viewGame(id, guessMode, onDone) {
     }
     const target = g.guess[gi]; const ch = posAt(target); const h = ch.history({ verbose: true }), lm = h[h.length - 1];
     const ctx = g.notes[target - 1] || "";
-    pan.innerHTML = `<p class="small mute">Kritik an ${gi + 1}/${g.guess.length} · ${Math.floor(target / 2) + 1}. hamle</p><h3>${g.hero === "w" ? "Beyaz" : "Siyah"} burada ne oynadı?</h3>${ctx ? `<div class="note">Son hamle: ${esc(ctx)}</div>` : ""}<div id="gfb" class="fb info">Önce Tal Kontrolü: şahlar, almalar, tehditler. Sonra hamleni yap.</div><div class="btns"><button class="btn sm" id="gskip" type="button">Cevabı göster</button><button class="btn pri" id="gnext" type="button" hidden>Sonraki an</button></div><div class="note" id="gans" hidden></div><div id="ghint"></div><div id="gwhy" hidden></div>`;
+    pan.innerHTML = `<p class="small mute">Kritik an ${gi + 1}/${g.guess.length} · ${Math.floor(target / 2) + 1}. hamle</p><h3>${g.hero === "w" ? "Beyaz" : "Siyah"} burada ne oynadı?</h3>${ctx ? `<div class="note">Son hamle: ${esc(ctx)}</div>` : ""}<div id="gfb" class="fb info">Önce Tal Kontrolü: şahlar, almalar, tehditler. Sonra hamleni yap.</div><div class="btns"><button class="btn sm" id="gskip" type="button">Cevabı göster</button><button class="btn pri" id="gnext" type="button" hidden>Sonraki an</button></div><div class="note" id="gans" hidden></div><div id="geng" hidden></div><div id="ghint"></div><div id="gwhy" hidden></div>`;
     setBoard({ chess: ch, orient: g.hero, movable: g.hero, last: lm ? [lm.from, lm.to] : null });
     let tries = 0, over = false; const wrong = [];
     const reveal = ok => {
       over = true; B.movable = null;
+      const fenBefore = ch.fen();
       const real = ch.move(g.moves[target]); B.last = [real.from, real.to]; B.marks = { [real.to]: "good" }; drawBoard(); updateTurn();
       (S.guesses[g.id] ||= {})[target] = ok; save();
       $("#gans", pan).hidden = false; $("#gans", pan).textContent = g.notes[target] || ("Oynanan: " + g.moves[target]);
       $("#gnext", pan).hidden = false; $("#gskip", pan).hidden = true;
-      if (aiReady()) mountChat($("#gwhy", pan), guessChat(g, target, wrong));
+      let engNote = "";
+      const lastWrong = wrong[wrong.length - 1];
+      showEngine($("#geng", pan), fenBefore, lastWrong ? [g.moves[target], lastWrong] : [g.moves[target]], lastWrong ? [heroName(g) + ":", "Senin:"] : [heroName(g) + ":"], t => { engNote = t; });
+      if (aiReady()) mountChat($("#gwhy", pan), guessChat(g, target, wrong, () => engNote));
       else if (wrong.length) $("#ghint", pan).innerHTML = noAiHint();
       $("#gnext", pan).focus();
     };
@@ -843,11 +983,12 @@ let coachGame = null;
 function viewCoach() {
   show(`<div class="stack-v"><div><h2>Koç: oyununu analiz et</h2><p>chess.com'da bir oyunu aç, <b>Paylaş → PGN</b> ile kopyala ve buraya yapıştır. Koç kaçırdığın saldırıları, taş hatalarını ve doğru ya da yanlış fedaları Türkçe anlatır.</p></div>
   <div class="panel" id="aiset"></div>
+  <div class="panel" id="engset"></div>
   <div class="panel"><label for="pgn">PGN</label><textarea id="pgn" placeholder="[Event &quot;Live Chess&quot;] ... 1. e4 e5 2. Nf3 ...">${esc(coachGame ? coachGame.pgn : "")}</textarea>
   <div class="form" style="margin-top:10px"><div><label for="pcol">Ben hangi renktim?</label><select id="pcol"><option value="w">Beyaz</option><option value="b">Siyah</option></select></div><div><button class="btn dark" id="pload" type="button" style="width:100%">Oyunu yükle</button></div></div>
   <div id="cerr"></div></div><div id="cgame"></div></div>`);
   setBoard({ chess: new Chess(), orient: "w", movable: null }); caption("Oyun yüklenince tahtada gezebilirsin.");
-  renderAiSettings($("#aiset"));
+  renderAiSettings($("#aiset")); renderEngineStatus($("#engset"));
   if (coachGame) { $("#pcol").value = coachGame.color; renderCoachGame(); }
   $("#pload").onclick = () => {
     const txt = $("#pgn").value.trim(); const ch = new Chess();
@@ -879,7 +1020,7 @@ function renderAiSettings(el) {
 function renderCoachGame() {
   const cg = coachGame, el = $("#cgame"); let ply = cg.moves.length;
   const posAt = n => { const ch = new Chess(); for (let i = 0; i < n; i++) ch.move(cg.moves[i]); return ch; };
-  el.innerHTML = `<div class="panel"><h3>${esc(cg.header.White || "Beyaz")} – ${esc(cg.header.Black || "Siyah")} ${esc(cg.header.Result || "")}</h3><div class="moves" id="cmv" style="margin-top:10px"></div><div class="btns"><button class="btn" id="cb" type="button">← Geri</button><button class="btn" id="cf" type="button">İleri →</button>${aiReady() ? `<button class="btn pri" id="cask" type="button">Koça sor</button>` : ""}</div>${aiReady() ? "" : `<p class="small mute">Koçun yorumu için yukarıdaki Koç ayarları'na API anahtarını gir. Bu arada oyunu tahtada gezip hatalarını Hata Günlüğü'ne yazabilirsin.</p>`}<div id="cout"></div></div>${aiReady() ? `<div class="panel"><h3>Koçla konuş</h3><p class="small mute">Tahtada bir ana git ve sor: "Burada neden Bxh7+ olmadı?", "Bu fedayı şunun için yaptım, yanlış mıydı?" Koç tahtadaki konumu görür ve hatları kurallara göre kontrol eder.</p><div id="cchat"></div></div>` : ""}`;
+  el.innerHTML = `<div class="panel"><h3>${esc(cg.header.White || "Beyaz")} – ${esc(cg.header.Black || "Siyah")} ${esc(cg.header.Result || "")}</h3><div class="moves" id="cmv" style="margin-top:10px"></div><div class="btns"><button class="btn" id="cb" type="button">← Geri</button><button class="btn" id="cf" type="button">İleri →</button><button class="btn" id="ceng" type="button">Motor</button>${aiReady() ? `<button class="btn pri" id="cask" type="button">Koça sor</button>` : ""}</div>${aiReady() ? "" : `<p class="small mute">Koçun yorumu için yukarıdaki Koç ayarları'na API anahtarını gir. Bu arada oyunu tahtada gezip hatalarını Hata Günlüğü'ne yazabilirsin.</p>`}<div class="eng small" id="cengout" hidden></div><div id="cout"></div></div>${aiReady() ? `<div class="panel"><h3>Koçla konuş</h3><p class="small mute">Tahtada bir ana git ve sor: "Burada neden Bxh7+ olmadı?", "Bu fedayı şunun için yaptım, yanlış mıydı?" Koç tahtadaki konumu görür ve hatları kurallara göre kontrol eder.</p><div id="cchat"></div></div>` : ""}`;
   const draw = () => {
     const ch = posAt(ply), h = ch.history({ verbose: true }), lm = h[h.length - 1];
     setBoard({ chess: ch, orient: cg.color, movable: null, last: lm ? [lm.from, lm.to] : null });
@@ -892,6 +1033,17 @@ function renderCoachGame() {
   const goto = n => { ply = n; draw(); };
   if ($("#cask")) $("#cask").onclick = () => askCoach(goto);
   if ($("#cchat")) mountChat($("#cchat"), gameChat(cg, () => ply));
+  $("#ceng").onclick = async () => {
+    const out = $("#cengout"), n = ply, ch = posAt(n); out.hidden = false;
+    if (ch.game_over()) { out.textContent = ch.in_checkmate() ? "Mat." : "Oyun berabere bitti."; return; }
+    out.textContent = "Motor hesaplıyor…"; $("#ceng").disabled = true;
+    try {
+      const r = await engSearch(ch.fen(), { depth: 18, movetime: 3500, multipv: 2 });
+      const sign = ch.turn() === "w" ? 1 : -1;
+      if (out.isConnected) out.textContent = `${n ? plyNum(n - 1) + cg.moves[n - 1] + " sonrası" : "Başlangıç"} · ${engName()}, derinlik ${r.lines[0].depth}. Beyaz açısından ${fmtScore(r.lines[0], sign)}. En iyi: ${r.lines.map(l => lineSan(ch.fen(), uciSan(ch.fen(), l.pv, 5)) + " (" + fmtScore(l, sign) + ")").join(" · ")}`;
+    } catch (e) { if (out.isConnected) out.textContent = "Motor bu cihazda çalışmadı."; }
+    const b = $("#ceng"); if (b) b.disabled = false;
+  };
   if (cg.result) renderCoachResult(goto);
   draw();
 }
@@ -913,6 +1065,7 @@ function gameLines(cg) {
 }
 function gameChat(cg, getPly) {
   const fenAt = n => { const ch = new Chess(); for (let i = 0; i < n; i++) ch.move(cg.moves[i]); return ch.fen(); };
+  const plyFen = input => { const n = Number(input.ply); if (!Number.isInteger(n) || n < 0 || n > cg.moves.length) throw new Error(`ply 0 ile ${cg.moves.length} arasında bir tam sayı olmalı`); return fenAt(n); };
   const intro = () => {
     const v = cg.result || {};
     const prev = cg.result ? `\nDaha önce yaptığın analiz: ${String(v.ozet || "")} Kritik anlar: ${(Array.isArray(v.anlar) ? v.anlar : []).map(a => `[${a.ply}] ${a.baslik || ""}: ${a.yorum || ""}`).join(" ")}` : "";
@@ -922,11 +1075,11 @@ ${gameLines(cg).join("\n")}
 Sonuç: ${cg.header.Result || "?"}${prev}
 Öğrencinin her mesajının sonunda tahtada baktığı konum yazılı. Soruyu önce o konuma göre anla.
 Satranç motoru kullanmıyorsun. Hesaplayamadığın varyantı kesinmiş gibi yazma, emin değilsen "muhtemelen" de. Hamleleri SAN ile yaz. Başlık, liste ya da markdown kullanma. İlk cevabın da kısa olsun: 3-8 cümle.
-${chatRules()}${toolsOn() ? " check_line aracında ply, o konuma kadar oynanmış yarım hamle sayısıdır." : ""}`;
+${chatRules()}${toolsOn() ? " Araçlarda ply, o konuma kadar oynanmış yarım hamle sayısıdır." : ""}`;
   };
   return {
     intro,
-    tool: lineTool(input => { const n = Number(input.ply); if (!Number.isInteger(n) || n < 0 || n > cg.moves.length) throw new Error(`ply 0 ile ${cg.moves.length} arasında bir tam sayı olmalı`); return fenAt(n); }, true),
+    tools: [lineTool(plyFen, true), engineTool(plyFen, true)],
     placeholder: "Ör. 14. hamlede neden Bxh7+ olmadı? Ben şunu düşünmüştüm…",
     decorate: body => { const n = getPly(); return `${body}\n\n(Tahtadaki konum: ${n} yarım hamle oynandıktan sonra${n ? `, son hamle ${plyNum(n - 1)}${cg.moves[n - 1]}` : ", başlangıç konumu"}. FEN: ${fenAt(n)})`; }
   };

@@ -926,6 +926,7 @@ function linePos(o, li, ply) { const ch = new Chess(); const mv = o.lines[li].mo
 function viewOpenings() {
   const groups = [...new Set(DATA.repertoire.openings.map(o => o.group))];
   show(`<div class="stack-v"><div><h2>Saldırı Repertuvarı</h2><p>Her açılışta dört şey var: <b>saldırı haritası</b> (hangi kareler hedef, taşlar nereye gider), <b>hatlar</b> (her hamlenin nedeni), <b>planı bul</b> testi ve o açılıştan gelen gerçek <b>bulmacalar</b>.</p></div>
+  <div class="panel"><h3>Bota karşı oyna</h3><p class="small">Öğrendiğin açılışı yaklaşık 1400 gücündeki bota karşı oyna. Bot önce repertuvar hattını izler, sonra kendi oynar. Açılışı seç:</p><div class="btns">${DATA.repertoire.openings.map(o => `<a class="btn sm${o.id === "evans" ? " pri" : ""}" href="#bot-${o.id}">${esc(o.name)}</a>`).join("")}</div></div>
   ${groups.map(gr => `<div><h3 style="margin-bottom:8px">${esc(gr)}</h3><div class="cards">${DATA.repertoire.openings.filter(o => o.group === gr).map(o => { const st = S.lines[o.id] || {}; const n = o.lines.filter((_, i) => st[i] && st[i].ok).length; return `<a class="card" href="#acilis-${o.id}"><h3>${esc(o.name)}</h3><span class="small mute">${esc(o.tagline)}</span><div class="meter"><span style="width:${n / o.lines.length * 100}%"></span></div><span class="small">${n}/${o.lines.length} hat ezberlendi</span></a>`; }).join("")}</div></div>`).join("")}</div>`, { first: true });
   const o = DATA.openingById.evans; showMap(o);
   caption("Örnek: Evans Gambiti saldırı haritası.");

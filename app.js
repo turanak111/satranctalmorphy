@@ -876,9 +876,17 @@ function viewToday() {
     return `<li class="step ${d[s.id] ? "done" : ""}"><div class="min">${d[s.id] ? "✓" : s.min}<small>${d[s.id] ? "bitti" : "dk"}</small></div><div><b>${esc(s.id === "tal" ? heroGen(g) + " hamlesini bul" : s.name)}</b><span class="small mute">${esc(what)}</span></div><button class="btn ${d[s.id] ? "sm" : "pri"}" data-step="${s.id}" type="button">${d[s.id] ? "Tekrar" : "Başla"}</button></li>`;
   }).join("");
   const ph = phaseOf(curWeek());
-  show(`<div class="stack-v"><div>${ph ? `<span class="phase ${esc(ph.id)}">${esc(ph.name)}</span>` : ""}<h2>${curWeek()}. hafta: ${esc(w.title)}</h2><p>${esc(w.focus)}</p></div>
-  <div class="panel"><h3>Bugünün 25 dakikası</h3><ol class="steps">${steps}</ol>
-  ${dayDone(today()) ? `<div class="fb ok">Bugünkü antrenman tamam. Şimdi bir rapid oyna ve Tal Kontrolü'nü uygula.</div>` : ""}</div>
+  // Haftanın kaçıncı günü: başlangıç tarihinden sayılır, her gece yarısı yeni gün başlar
+  const di = ((daysBetween(S.start, today()) % 7) + 7) % 7;
+  const days = Array.from({ length: 7 }, (_, i) => { const dt = addDays(today(), i - di); return { n: i + 1, dt, st: i === di ? (dayDone(dt) ? "ok" : "now") : i > di ? "next" : dayDone(dt) ? "ok" : Object.keys(S.done[dt] || {}).length ? "half" : "miss" }; });
+  const strip = `<div class="days" aria-label="Bu haftanın günleri">${days.map(x => `<span class="day ${x.st}" title="${x.dt}">${x.st === "ok" ? "✓" : x.n}<small>${x.st === "now" ? "bugün" : x.n + ". gün"}</small></span>`).join("")}</div>`;
+  const yd = addDays(today(), -1), ydDone = dayDone(yd);
+  show(`<div class="stack-v"><div>${ph ? `<span class="phase ${esc(ph.id)}">${esc(ph.name)}</span>` : ""}<h2>${curWeek()}. hafta, ${di + 1}. gün: ${esc(w.title)}</h2><p>${esc(w.focus)}</p></div>
+  <div class="panel"><h3>Bugünün 25 dakikası</h3>${strip}
+  ${ydDone && !Object.keys(d).length ? `<div class="fb ok">Dünkü antrenman kaydedildi. Bugün yeni gün: yeni bulmacalar seni bekliyor.</div>` : ""}
+  <ol class="steps">${steps}</ol>
+  ${dayDone(today()) ? `<div class="fb ok">Bugünkü antrenman tamam ve kaydedildi. ${di + 2 <= 7 ? `${di + 2}. gün yarın sabah burada açılır` : `Yarın ${Math.min(12, curWeek() + 1)}. hafta başlar`}; gün gece yarısı değişir. Şimdi bir rapid oyna, Tal Kontrolü'nü uygula ya da açılışını bota karşı dene.</div><div class="btns"><a class="btn sm" href="#bot-${esc(op.id)}">${esc(op.name)}: bota karşı oyna</a><a class="btn sm" href="#plan">Haftayı elle değiştir</a></div>` : ""}
+  <p class="small mute" style="margin-top:10px">Haftanın oyunu ve açılışı 7 gün aynı kalır, bulmacalar her gün değişir. Daha fazla çalışmak istersen bitmiş adımda Tekrar'a bas.</p></div>
   <div class="panel"><h3>Bu haftanın hedefleri</h3><ul class="lst">${w.goals.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
   <h3 style="margin-top:12px">Her hamlede: Tal Kontrolü</h3><ol class="lst">${DATA.plan.ritual.every.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
   ${ph && ph.id === "morphy" ? `<div class="panel"><h3>Morphy'nin 3 kuralı</h3><p class="small mute">İlk 6 hafta her oyunda bunları uygula. Rakibin bunları çiğnediğinde onu cezalandır.</p>${morphyRulesHtml()}</div>` : ""}</div>`, { first: true });

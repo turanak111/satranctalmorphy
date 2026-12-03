@@ -165,6 +165,13 @@ nav a .s{display:none}
 .eng{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-variant-numeric:tabular-nums;line-height:1.5}
 .eng::before{content:"♞ ";color:var(--ok)}
 .bar .btns{margin-top:0}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:6px 0 12px}
+.day{display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:10px;border:1.5px solid var(--line);font-weight:700;font-size:16px;line-height:1.1}
+.day small{font-size:11px;font-weight:500;color:var(--mute);margin-top:2px}
+.day.ok{background:var(--oksoft);border-color:var(--ok);color:var(--ok)}
+.day.now{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.day.half{border-style:dashed;border-color:var(--gold)}
+.day.miss,.day.next{opacity:.55}
 .board.sbon{box-shadow:0 0 0 6px var(--gold),0 10px 0 6px var(--band2)}
 .sbtag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--gold);color:#13201a;font-size:13px;font-weight:700}
 .sbx{margin-top:12px;padding:12px;border-radius:10px;border:1.5px dashed var(--gold);background:var(--panel)}

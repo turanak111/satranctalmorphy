@@ -370,7 +370,7 @@ function moveFacts(fen, san) {
   out.push(`Hamleden sonra materyal (hamleyi yapan taraf açısından): ${base + (m.captured ? PV[m.captured] : 0) >= 0 ? "+" : ""}${base + (m.captured ? PV[m.captured] : 0)}.`);
   return out.join(" ");
 }
-const COACH_RULES = `Kurallar: Satranç motoru kullanmıyorsun. Aşağıdaki "kesin bilgiler" chess.js ile hesaplandı, doğrudur; onlara dayan. Hesaplayamadığın varyantı kesinmiş gibi yazma, emin değilsen "muhtemelen" de. Hamleleri SAN ile yaz ve yalnızca bu konumda yasal hamleleri kullan. Öğrencinin hamlesi de iyi bir alternatifse bunu açıkça söyle; ustanın hamlesi her zaman tek doğru değildir. İlk cevabın 6-9 kısa cümle olsun. Başlık, liste ya da markdown kullanma.`;
+const COACH_RULES = `Kurallar: Kendin motor gibi skor uydurma; somut değerlendirme için motor sonucuna dayan. Aşağıdaki "kesin bilgiler" chess.js ile hesaplandı, doğrudur; onlara dayan. Hesaplayamadığın varyantı kesinmiş gibi yazma, emin değilsen "muhtemelen" de. Hamleleri SAN ile yaz ve yalnızca bu konumda yasal hamleleri kullan. Öğrencinin hamlesi de iyi bir alternatifse bunu açıkça söyle; ustanın hamlesi her zaman tek doğru değildir. İlk cevabın 6-9 kısa cümle olsun. Başlık, liste ya da markdown kullanma.`;
 const toolsOn = () => sampleFn ? sampleTools : true;
 const chatRules = () => `Bu bir sohbet: ilk cevabından sonra öğrenci sana yazabilir, itiraz edebilir, kendi fikrini savunabilir. Gerçek bir koç gibi konuş. Öğrencinin gerekçesini ciddiye al: fikrinde doğru olan kısmı söyle, sonra nerede bozulduğunu somut bir hatla göster. Fikri gerçekten çalışıyorsa bunu açıkça kabul et. Sorulan soruya cevap ver, önceki açıklamanı tekrarlama. Takip cevaplarında genelde 3-7 cümle yeter. Uygun olduğunda öğrenciyi düşündürecek tek bir soruyla bitirebilirsin, ama her mesajda değil.${toolsOn()
   ? ` Elinde check_line aracı var: somut bir varyant ya da "bu hamle taş kaybettirir / mat yer" gibi bir iddiada bulunmadan önce hattı onunla oyna. check_line yalnızca kuralları bilir. Bir hamlenin ya da hattın iyi mi kötü mü olduğu için engine_eval aracıyla Stockfish'e sor ve kararını motora dayandır; kendi tahminini motorun önüne koyma. Senin asıl işin motorun sonucunu öğrencinin anlayacağı fikirlere çevirmek: neden iyi, neden kötü, hangi plan. Motor skorunu söylerken piyon cinsinden ve kimin lehine olduğunu belirt. Motor çalışmazsa bunu söyle ve temkinli konuş.`
@@ -385,7 +385,7 @@ function lineSan(fen, sans) {
 }
 function checkLine(baseFen, moves) {
   const ch = new Chess(baseFen), played = [];
-  const list = moves.slice(0, 16).map(x => String(x).trim()).filter(Boolean);
+  const list = moves.slice(0, 40).map(x => String(x).trim()).filter(Boolean);
   const who = c => c === "w" ? "Beyaz" : "Siyah";
   let prev = baseFen;
   for (let i = 0; i < list.length; i++) {
@@ -410,14 +410,15 @@ function checkLine(baseFen, moves) {
   return parts.join(" ");
 }
 // Koça verilen araç. getFen(input) başlangıç konumunu döndürür ya da Error fırlatır.
-function lineTool(getFen, withPly, baseDesc) {
+function lineTool(getFen, withPly, baseDesc, startOpt = false) {
   const props = { moves: { type: "array", items: { type: "string" }, description: 'SAN hamleleri sırayla, ör. ["Nxe5", "Qh5"]. Boş dizi başlangıç konumunu ve yasal hamleleri verir.' } };
+  if (startOpt) props.from = { type: "string", enum: ["board", "start"], description: 'Nereden başlansın: "board" = öğrencinin tahtasındaki konum (varsayılan), "start" = satrancın başlangıç konumu; o zaman moves 1. hamleden itibaren tam hattı içerir (ör. ["e4","e5","Nf3",...]). Tahtadakinden ÖNCEKİ bir hamleyi ya da başka bir hattı incelemek için "start" kullan.' };
   if (withPly) props.ply = { type: "integer", description: "Oyunun başından kaç yarım hamle sonrasından başlanacağı (0 = ilk konum)." };
   return {
     name: "check_line",
     description: withPly
       ? "Öğrencinin oyununda ply yarım hamle sonrasındaki konumdan başlayıp verilen SAN hamlelerini chess.js ile oynatır. Döndürür: her hamle yasal mı, şah ya da mat var mı, son hamleden sonra rakibin mat eden hamleleri, alabileceği taşlar ve geri alma, şah çekişleri, materyal, FEN ve tahta. Değerlendirme yapmaz, yalnızca kurallar."
-      : (baseDesc || "Ders konumundan (ilk mesajdaki FEN; ustanın ya da doğru hamlenin ÖNCESİ)") + " başlayıp verilen SAN hamlelerini chess.js ile oynatır. Döndürür: her hamle yasal mı, şah ya da mat var mı, son hamleden sonra rakibin mat eden hamleleri, alabileceği taşlar ve geri alma, şah çekişleri, materyal, FEN ve tahta. Değerlendirme yapmaz, yalnızca kurallar.",
+      : (baseDesc || "Ders konumundan (ilk mesajdaki FEN; ustanın ya da doğru hamlenin ÖNCESİ)") + (startOpt ? " (ya da from=\"start\" ile satrancın başlangıç konumundan)" : "") + " başlayıp verilen SAN hamlelerini chess.js ile oynatır. Döndürür: her hamle yasal mı, şah ya da mat var mı, son hamleden sonra rakibin mat eden hamleleri, alabileceği taşlar ve geri alma, şah çekişleri, materyal, FEN ve tahta. Değerlendirme yapmaz, yalnızca kurallar.",
     schema: { type: "object", properties: props, required: withPly ? ["moves", "ply"] : ["moves"] },
     run(input) {
       if (!input || typeof input !== "object") throw new Error("girdi bir nesne olmalı");
@@ -516,18 +517,19 @@ function engCompareText(r, labels) {
   return `${engName()}, derinlik ${r.depth}: ${parts.join(" · ")}.${r.best && !sameBest ? ` Motorun ilk tercihi ise ${r.best.san} ${fmtScore(r.best.score)}.` : ""}${r.best ? ` Motorun hattı: ${r.best.line.join(" ")}` : ""}`;
 }
 // Koçun motor aracı
-function engineTool(getFen, withPly, baseDesc) {
+function engineTool(getFen, withPly, baseDesc, startOpt = false) {
   const props = { moves: { type: "array", items: { type: "string" }, description: 'Önce oynanacak SAN hamleleri, ör. ["Bxf6", "Qxf6"]. Boş dizi başlangıç konumunu değerlendirir.' } };
+  if (startOpt) props.from = { type: "string", enum: ["board", "start"], description: 'Nereden başlansın: "board" = öğrencinin tahtasındaki konum (varsayılan), "start" = satrancın başlangıç konumu; o zaman moves 1. hamleden itibaren tam hattı içerir (ör. ["e4","e5","Nf3",...]). Tahtadakinden ÖNCEKİ bir hamleyi ya da başka bir hattı incelemek için "start" kullan.' };
   if (withPly) props.ply = { type: "integer", description: "Oyunun başından kaç yarım hamle sonrasından başlanacağı (0 = ilk konum)." };
   return {
     name: "engine_eval",
-    description: `Stockfish 19 motoruyla, ${withPly ? "oyunda ply yarım hamle sonrasındaki konumdan" : (baseDesc ? baseDesc.toLowerCase() : "ders konumundan (ilk mesajdaki FEN)")} başlayıp verilen hamleler oynandıktan sonraki konumu değerlendirir. Döndürür: değerlendirme (Beyaz açısından, piyon cinsinden; M mat), derinlik ve en iyi iki devam (SAN). Bir değerlendirme birkaç saniye sürer; bir cevapta en fazla 3-4 kez çağır.`,
+    description: `Stockfish 19 motoruyla, ${withPly ? "oyunda ply yarım hamle sonrasındaki konumdan" : (baseDesc ? baseDesc.toLowerCase() : "ders konumundan (ilk mesajdaki FEN)")}${startOpt ? ' (ya da from="start" ile satrancın başlangıç konumundan)' : ""} başlayıp verilen hamleler oynandıktan sonraki konumu değerlendirir. Döndürür: değerlendirme (Beyaz açısından, piyon cinsinden; M mat), derinlik ve en iyi iki devam (SAN). Bir değerlendirme birkaç saniye sürer; bir cevapta en fazla 3-4 kez çağır.`,
     schema: { type: "object", properties: props, required: withPly ? ["moves", "ply"] : ["moves"] },
     async run(input) {
       if (!input || typeof input !== "object") throw new Error("girdi bir nesne olmalı");
       if (!Array.isArray(input.moves) || !input.moves.every(x => typeof x === "string")) throw new Error("moves bir metin dizisi olmalı");
       const base = getFen(input), ch = new Chess(base), played = [];
-      for (const s of input.moves.slice(0, 16)) { const m = ch.move(String(s).trim(), { sloppy: true }); if (!m) return `"${s}" bu konumda yasal değil (yasal kısım: ${played.length ? lineSan(base, played) : "yok"}). Önce check_line ile hattı düzelt.`; played.push(m.san); }
+      for (const s of input.moves.slice(0, 40)) { const m = ch.move(String(s).trim(), { sloppy: true }); if (!m) return `"${s}" bu konumda yasal değil (yasal kısım: ${played.length ? lineSan(base, played) : "yok"}). Önce check_line ile hattı düzelt.`; played.push(m.san); }
       if (ch.in_checkmate()) return `${lineSan(base, played)}: MAT.`;
       if (ch.game_over()) return `${lineSan(base, played)}: oyun berabere bitti.`;
       let r;
@@ -755,12 +757,13 @@ function openingChat(o) {
 Öğrenci repertuvarındaki bir açılışı çalışıyor: ${o.name} (${o.group}; öğrenci ${side} oynuyor). Açılışın fikri: ${o.tagline} ${o.summary}
 Saldırı haritası. Hedef kareler: ${m.targets.map(t => `${t.sq} (${t.label})`).join("; ")}. Taşların yolları: ${m.arrows.map(a => `${a.path.join("-")} ${a.label}`).join("; ")}. Piyon kırılmaları: ${m.breaks.join(" ")} Rakip şunu yaparsa: ${m.ifThen.map(r => `${r.if} → ${r.then}`).join("; ")}.
 Repertuvar hatları: ${o.lines.map(l => `${l.name}: ${lineSan(start, l.moves)}`).join(" | ")}
-Öğrencinin her mesajının sonunda tahtasında o an duran konum yazılı. Soruyu önce o konuma göre anla; araçlar da o konumdan başlar. Öğrenci repertuvar dışı bir rakip hamlesi sorarsa planı haritaya göre anlat ve hattı motorla kontrol et.
-Satranç motoru kullanmıyorsun; somut hatları araçlarla kontrol et. Hamleleri SAN ile yaz. Başlık, liste ya da markdown kullanma. İlk cevabın da kısa olsun: 3-8 cümle.
+Öğrencinin her mesajının sonunda tahtasında o an duran konum yazılı. Soruyu önce o konuma göre anla; araçlar varsayılan olarak o konumdan başlar. Soru tahtadakinden önceki bir hamleyle ya da başka bir hatla ilgiliyse araçlara from="start" ver ve hattı 1. hamleden itibaren tam yaz (repertuvar hatları yukarıda). Öğrenci repertuvar dışı bir rakip hamlesi sorarsa planı haritaya göre anlat ve hattı motorla kontrol et.
+Hamleleri SAN ile yaz. Başlık, liste ya da markdown kullanma. İlk cevabın da kısa olsun: 3-8 cümle.
 ${chatRules()}`;
   const baseDesc = "Öğrencinin son mesajındaki tahta konumundan";
+  const fenFor = input => input && input.from === "start" ? start : lastFen;
   return {
-    intro, tools: [lineTool(() => lastFen, false, baseDesc), engineTool(() => lastFen, false, baseDesc)],
+    intro, tools: [lineTool(fenFor, false, baseDesc, true), engineTool(fenFor, false, baseDesc, true)],
     placeholder: "Ör. Bu açılışta neden d4'ü bu kadar erken itiyoruz? Rakip başka bir hamle yaparsa ne yaparım?",
     decorate: body => { lastFen = B.chess ? B.chess.fen() : start; const ch = new Chess(lastFen); return `${body}\n\n(Tahtadaki konum, ${ch.turn() === "w" ? "Beyaz" : "Siyah"} oynayacak. FEN: ${lastFen})`; }
   };
@@ -775,7 +778,7 @@ ${pos.ascii()}
 Çözüm (öğrencinin ve rakibin hamleleri sırayla): ${san.slice(1).join(" ")}
 Lichess temaları: ${(p.th || []).join(", ")}
 
-Görev: Bu çözümün NEDEN işe yaradığını 4-6 kısa cümleyle anlat: hangi saldırı motifi, rakibin hangi taşı aşırı yüklü ya da savunmasız, rakip neden kurtulamıyor ve öğrencinin bir sonraki oyunda bu kalıbı tanıması için hangi işarete bakması gerektiği. Başlık ya da markdown kullanma. Satranç motoru kullanmıyorsun; emin olmadığın yerde "muhtemelen" de.
+Görev: Bu çözümün NEDEN işe yaradığını 4-6 kısa cümleyle anlat: hangi saldırı motifi, rakibin hangi taşı aşırı yüklü ya da savunmasız, rakip neden kurtulamıyor ve öğrencinin bir sonraki oyunda bu kalıbı tanıması için hangi işarete bakması gerektiği. Başlık ya da markdown kullanma. Kendin motor gibi skor uydurma; emin olmadığın yerde "muhtemelen" de.
 ${chatRules()}`;
   return { intro, tools: [lineTool(() => fen, false), engineTool(() => fen, false)], autoStart: true, askLabel: "Bu çözüm neden işe yarıyor?" };
 }
@@ -1141,7 +1144,7 @@ Oyun (yarım hamle indeksi: hamle [materyal dengesi]; indeks i, i yarım hamle o
 ${gameLines(cg).join("\n")}
 Sonuç: ${cg.header.Result || "?"}${prev}
 Öğrencinin her mesajının sonunda tahtada baktığı konum yazılı. Soruyu önce o konuma göre anla.
-Satranç motoru kullanmıyorsun. Hesaplayamadığın varyantı kesinmiş gibi yazma, emin değilsen "muhtemelen" de. Hamleleri SAN ile yaz. Başlık, liste ya da markdown kullanma. İlk cevabın da kısa olsun: 3-8 cümle.
+Kendin motor gibi skor uydurma; somut değerlendirme için motor sonucuna dayan. Hesaplayamadığın varyantı kesinmiş gibi yazma, emin değilsen "muhtemelen" de. Hamleleri SAN ile yaz. Başlık, liste ya da markdown kullanma. İlk cevabın da kısa olsun: 3-8 cümle.
 ${chatRules()}${toolsOn() ? " Araçlarda ply, o konuma kadar oynanmış yarım hamle sayısıdır." : ""}`;
   };
   return {

@@ -11,6 +11,8 @@ Chess.com rapid 1450 → 1600 hedefli, saldırı odaklı satranç antrenmanı. �
 - **Ustaların Oyunları:** Morphy, Tal ve açılış örnek oyunları, Türkçe yorumlar ve tahmin modu.
 - **Koç:** chess.com PGN'ini yapıştırıp oyunu tahtada gez. Yapay zekâ yorumu (Claude) için Koç sayfasına kendi Anthropic API anahtarını gir. Anahtar yalnızca o tarayıcının yerel deposunda durur, koda ve yedek dosyasına girmez. Koçla sohbet edebilirsin: tahmin modunda ve bulmacada yanlış hamleden sonra neden öyle düşündüğünü yazarsın, koç cevap verir, sen itiraz edersin. Kendi oyununda da tahtadaki konumu sorabilirsin. Koç hatları chess.js ile kurallara göre kontrol eder (motor değildir). claude.ai'deki kopyada anahtar gerekmez, Claude hesabınla çalışır.
 - **Motor:** Stockfish 19 tarayıcıda çalışır. Tahmin modunda ve bulmacalarda yanlış hamleni ustanın hamlesiyle puanlar; koç da hatları ona sorar. Koç sayfasındaki oyununda tahtadaki konumu değerlendirir.
+- **Bota karşı oyna:** her açılış sayfasında. Bot önce repertuvar hatlarından birini izler, sonra Stockfish'in güç sınırıyla (1320–1800, varsayılan 1400) oynar. Repertuvardan çıkınca uyarır; oyun bitince koça analiz ettirebilirsin.
+- **Deneme tahtası:** her tahtanın altında. O anki konumdan iki tarafı da serbestçe oynatırsın, hamleleri yazarak da oynayabilirsin; motor ve koç bu konumu görür.
 - **12 Hafta:** 1–6 Morphy dönemi, 7–12 Tal dönemi; puan grafiği, hata günlüğü, yedek alma.
 
 İlerleme tarayıcının yerel deposunda tutulur. Telefonda "Ana ekrana ekle" ile uygulama gibi açılır.

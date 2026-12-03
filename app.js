@@ -540,7 +540,7 @@ function engine() {
   return ENG.p;
 }
 // Tek seferde tek arama. Skorlar sırası gelen taraf açısından: {cp} ya da {mate}.
-function engSearch(fen, { depth = 16, movetime = 3000, multipv = 1, searchmoves = null } = {}) {
+function engSearch(fen, { depth = 16, movetime = 3000, multipv = 1, searchmoves = null, elo = 0 } = {}) {
   const run = async () => {
     const w = await engine();
     return new Promise((res, rej) => {
@@ -548,6 +548,7 @@ function engSearch(fen, { depth = 16, movetime = 3000, multipv = 1, searchmoves 
       const guard = setTimeout(() => { w.postMessage("stop"); }, movetime + 4000);
       const dead = setTimeout(() => { ENG.onLine = null; rej(Object.assign(new Error("engine"), { code: "no_engine" })); }, movetime + 15000);
       ENG.onLine = line => {
+        if (line.startsWith("No such option")) console.warn("Stockfish:", line);
         if (line.startsWith("info ") && line.includes(" score ") && line.includes(" pv ") && !/ (lowerbound|upperbound)/.test(line)) {
           const mp = +((line.match(/ multipv (\d+)/) || [])[1] || 1), d = +((line.match(/ depth (\d+)/) || [])[1] || 0);
           const sm = line.match(/ score (cp|mate) (-?\d+)/);
@@ -557,6 +558,8 @@ function engSearch(fen, { depth = 16, movetime = 3000, multipv = 1, searchmoves 
           res({ best: line.split(/\s+/)[1], lines: Object.keys(lines).sort((a, b) => a - b).map(k => lines[k]) });
         }
       };
+      w.postMessage(`setoption name UCI_LimitStrength value ${elo ? "true" : "false"}`);
+      if (elo) w.postMessage(`setoption name UCI_Elo value ${elo}`);
       w.postMessage(`setoption name MultiPV value ${multipv}`);
       w.postMessage(`position fen ${fen}`);
       w.postMessage(`go depth ${depth} movetime ${movetime}${searchmoves && searchmoves.length ? " searchmoves " + searchmoves.join(" ") : ""}`);
@@ -935,7 +938,7 @@ function showMap(o, hl) {
 function viewOpening(id, tab = "map", onDrillDone) {
   const o = DATA.openingById[id]; if (!o) return viewOpenings();
   const tabs = [["map", "Saldırı haritası"], ["lines", "Hatlar"], ["drill", "Ezber"], ["quiz", "Planı bul"], ["puz", "Bulmacalar"]];
-  show(`<div class="stack-v"><div><a href="#acilislar" class="small">← Tüm açılışlar</a><h2>${esc(o.name)}</h2><p>${esc(o.summary)}</p></div><div class="tabs" role="group">${tabs.filter(t => t[0] !== "quiz" || o.quiz.length).map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === tab}">${n}</button>`).join("")}<button type="button" class="btn sm" id="ojump">Koça sor ↓</button></div><div id="otab"></div><div class="panel" id="ochatp"><h3>Koça sor</h3><p class="small mute">Bu açılışın haritasını ve hatlarını bilir, tahtadaki konumu görür. Ör. "Neden bu hamle?", "Rakip şunu oynarsa ne yaparım?", "Bu fedayı şurada yapabilir miyim?"</p><div id="ochat"></div></div></div>`);
+  show(`<div class="stack-v"><div><a href="#acilislar" class="small">← Tüm açılışlar</a><h2>${esc(o.name)}</h2><p>${esc(o.summary)}</p></div><div class="tabs" role="group">${tabs.filter(t => t[0] !== "quiz" || o.quiz.length).map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === tab}">${n}</button>`).join("")}<button type="button" class="btn sm" id="ojump">Koça sor ↓</button><a class="btn sm pri" href="#bot-${o.id}">Bota karşı oyna</a></div><div id="otab"></div><div class="panel" id="ochatp"><h3>Koça sor</h3><p class="small mute">Bu açılışın haritasını ve hatlarını bilir, tahtadaki konumu görür. Ör. "Neden bu hamle?", "Rakip şunu oynarsa ne yaparım?", "Bu fedayı şurada yapabilir miyim?"</p><div id="ochat"></div></div></div>`);
   whenAi($("#ochat"), () => mountChat($("#ochat"), openingChat(o)));
   $("#ojump").onclick = () => { $("#ochatp").scrollIntoView({ behavior: "smooth", block: "start" }); const ta = $("#ochat textarea"); if (ta) setTimeout(() => ta.focus({ preventScroll: true }), 400); };
   $$("[data-t]").forEach(b => b.onclick = () => { token++; $$("[data-t]").forEach(x => x.setAttribute("aria-pressed", x === b)); caption(""); render(b.dataset.t); });
@@ -958,6 +961,114 @@ function viewOpening(id, tab = "map", onDrillDone) {
     if (t === "puz") puzzleSession(host, pickPuzzles(DATA.puzzles.openings[o.puzzles], 6), { title: o.name + " bulmacaları", sub: "Bu açılıştan gelen gerçek oyunlardan alındı." });
   }
   render(tab);
+}
+// ================= Bota karşı oyun =================
+// Bot önce repertuvar hatlarından birini izler (açılışı gerçekten çalışırsın), sonra Stockfish'in güç sınırıyla oynar.
+const BOT_ELOS = [1320, 1400, 1500, 1600, 1800];
+const normSan = x => String(x).replace(/[+#!?]+$/, "");
+function viewBot(id) {
+  const o = DATA.openingById[id]; if (!o) return viewOpenings();
+  const me = o.side, bot = me === "w" ? "b" : "w", meName = me === "w" ? "Beyaz" : "Siyah";
+  if (!BOT_ELOS.includes(S.botElo)) S.botElo = 1400;
+  show(`<div class="stack-v"><div><a href="#acilis-${o.id}" class="small">← ${esc(o.name)}</a><h2>Bota karşı: ${esc(o.name)}</h2>
+  <p>Sen ${meName} oynuyorsun. Bot ilk hamlelerde bu açılışın repertuvar hatlarından birini izler, kitap bitince kendi kafasına göre, seçtiğin güçte oynar. Hata da yapar; o hataları cezalandırmak senin işin.</p></div>
+  <div class="panel"><div class="form"><div><label for="belo">Bot gücü (yaklaşık puan)</label><select id="belo">${BOT_ELOS.map(e => `<option value="${e}" ${e === S.botElo ? "selected" : ""}>${e}</option>`).join("")}</select></div></div>
+  <div class="fb info" id="bst" role="status" style="margin-top:12px"></div><div class="note" id="bnote" hidden></div>
+  <div class="moves" id="bmv" style="margin-top:12px"></div>
+  <div class="btns"><button class="btn" id="bundo" type="button">← Hamleyi geri al</button><button class="btn" id="bres" type="button">Teslim ol</button><button class="btn dark" id="bnew" type="button">Yeni oyun</button></div>
+  <div id="bend"></div><p class="small mute" id="bstat"></p></div></div>`);
+  const tk = token;
+  let ch = new Chess(), book = true, over = false, busy = false, gen = 0, elo = S.botElo;
+  const st = t => { const el = $("#bst"); if (el) el.textContent = t; };
+  // Repertuvar hatlarından şu ana kadarki hamlelerle uyuşanların sıradaki hamleleri
+  const bookNext = () => { const h = ch.history().map(normSan), c = new Set(); o.lines.forEach(l => { if (l.moves.length > h.length && h.every((m, i) => normSan(l.moves[i]) === m)) c.add(l.moves[h.length]); }); return [...c]; };
+  const keep = () => { S.botCur = over ? null : { o: id, moves: ch.history(), elo, book }; save(); };
+  function stats() {
+    const g = (S.bot || []).filter(x => x.o === id), w = g.filter(x => x.r === "w").length, l = g.filter(x => x.r === "l").length, d = g.length - w - l;
+    const el = $("#bstat"); if (el) el.textContent = g.length ? `Bu açılışta bota karşı: ${w} galibiyet, ${d} beraberlik, ${l} yenilgi.` : "";
+  }
+  function draw() {
+    const h = ch.history({ verbose: true }), lm = h[h.length - 1];
+    B.chess = ch; B.last = lm ? [lm.from, lm.to] : null; B.movable = over || busy || ch.turn() !== me ? null : me; B.sel = null;
+    drawBoard(); updateTurn();
+    const mv = $("#bmv"); if (mv) { mv.innerHTML = movesGrid(ch.history(), h.length - 1); mv.scrollTop = mv.scrollHeight; }
+    const u = $("#bundo"); if (u) u.disabled = !ch.history().length || over;
+    const r = $("#bres"); if (r) r.disabled = over || !ch.history().length;
+  }
+  function finish(res, why) {
+    over = true; busy = false; gen++;
+    (S.bot ||= []).push({ o: id, elo, r: res, n: ch.history().length, d: today() }); if (S.bot.length > 200) S.bot.splice(0, S.bot.length - 200);
+    keep(); draw(); stats();
+    st(res === "w" ? `Kazandın! ${why}` : res === "l" ? `Kaybettin. ${why}` : `Berabere. ${why}`);
+    const pg = new Chess(); ch.history().forEach(m => pg.move(m));
+    const result = res === "d" ? "1/2-1/2" : (res === "w") === (me === "w") ? "1-0" : "0-1";
+    const header = { Event: `Tal Akademisi: ${o.name}`, White: me === "w" ? "Sen" : `Bot ${elo}`, Black: me === "b" ? "Sen" : `Bot ${elo}`, Result: result };
+    pg.header("Event", header.Event, "White", header.White, "Black", header.Black, "Result", result);
+    const pgn = pg.pgn();
+    const end = $("#bend"); if (!end) return;
+    end.innerHTML = `<div class="btns"><button class="btn pri" id="bcoach" type="button">Koçla analiz et</button><button class="btn sm" id="bpgn" type="button">PGN'i kopyala</button></div>`;
+    $("#bcoach", end).onclick = () => { coachGame = { pgn, color: me, moves: ch.history(), header, result: null }; location.hash = "#koc"; };
+    $("#bpgn", end).onclick = async () => { try { await navigator.clipboard.writeText(pgn); $("#bpgn", end).textContent = "Kopyalandı"; } catch (e) { $("#bpgn", end).textContent = "Kopyalanamadı"; } };
+  }
+  function checkEnd() {
+    if (!ch.game_over()) return false;
+    if (ch.in_checkmate()) finish(ch.turn() === me ? "l" : "w", "Mat.");
+    else finish("d", ch.in_stalemate() ? "Pat." : ch.in_threefold_repetition() ? "Üç kez aynı konum." : ch.insufficient_material() ? "Mat edecek taş kalmadı." : "50 hamle kuralı.");
+    return true;
+  }
+  async function botTurn() {
+    if (over || ch.turn() !== bot) return;
+    const g = ++gen; busy = true; draw();
+    const t0 = Date.now(); let mv = null;
+    if (book) { const c = bookNext(); if (c.length) { mv = c[Math.floor(Math.random() * c.length)]; st("Bot kitaptan oynuyor (repertuvar hattı)…"); } else book = false; }
+    if (!mv) {
+      st("Bot düşünüyor…");
+      try { const r = await engSearch(ch.fen(), { depth: 20, movetime: 900, elo }); mv = r.best && r.best !== "(none)" ? r.best : null; }
+      catch (e) { if (g === gen && tk === token) { busy = false; draw(); st("Motor bu cihazda çalışmadı; bot oynayamıyor."); } return; }
+    }
+    await sleep(Math.max(0, 500 + Math.random() * 900 - (Date.now() - t0)));
+    if (g !== gen || tk !== token || over) return;
+    const m = /^[a-h][1-8][a-h][1-8]/.test(mv) && !ch.moves().includes(mv) ? ch.move({ from: mv.slice(0, 2), to: mv.slice(2, 4), promotion: mv[4] }) : ch.move(mv, { sloppy: true });
+    busy = false;
+    if (!m) { draw(); st("Bot hamle bulamadı."); return; }
+    keep(); draw();
+    if (!checkEnd()) st(`Bot ${plyNum(ch.history().length - 1)}${m.san} oynadı. Sıra sende.`);
+  }
+  B.onMove = (from, to, legal) => {
+    if (over || busy || ch.turn() !== me) return;
+    const exp = book ? bookNext() : [];
+    const m = ch.move({ from, to, promotion: legal.promotion }); if (!m) return;
+    const note = $("#bnote");
+    if (book && exp.length && !exp.map(normSan).includes(normSan(m.san))) {
+      book = false;
+      if (note) { note.hidden = false; note.textContent = `Repertuvardan çıktın: burada ${exp.join(" ya da ")} oynanıyordu. Oyun devam ediyor; bot artık kendi oynayacak.`; }
+    } else if (book && !exp.length) book = false;
+    keep(); draw();
+    if (!checkEnd()) botTurn();
+  };
+  function start(moves = [], keepBook = true) {
+    gen++; ch = new Chess(); over = false; busy = false; moves.forEach(x => ch.move(x));
+    book = keepBook && ch.history().length === 0 ? true : keepBook;
+    const note = $("#bnote"); if (note) note.hidden = true; $("#bend").innerHTML = "";
+    setBoard({ chess: ch, orient: me, movable: me }); B.onMove = B.onMove;
+    draw(); stats();
+    if (ch.turn() === bot) botTurn(); else st(ch.history().length ? "Kaldığın yerden devam. Sıra sende." : `Sıra sende. Bot gücü: ${elo}.`);
+  }
+  const onMove = B.onMove;
+  $("#bnew").onclick = () => { S.botCur = null; elo = S.botElo; start(); keep(); B.onMove = onMove; };
+  $("#bres").onclick = () => { if (!over && ch.history().length && confirm("Teslim olmak istiyor musun?")) finish("l", "Teslim oldun."); };
+  $("#bundo").onclick = () => {
+    if (over || !ch.history().length) return;
+    gen++; busy = false; ch.undo(); while (ch.turn() !== me && ch.history().length) ch.undo();
+    const h = ch.history().map(normSan); book = o.lines.some(l => h.every((x, i) => normSan(l.moves[i] || "") === x));
+    keep(); draw(); st("Geri alındı. Sıra sende."); if (ch.turn() === bot) botTurn();
+  };
+  $("#belo").onchange = e => { S.botElo = +e.target.value; save(); if (!ch.history().length || over) elo = S.botElo; st(ch.history().length && !over ? `Yeni güç (${S.botElo}) bir sonraki oyunda geçerli.` : `Bot gücü: ${S.botElo}.`); };
+  const cur = S.botCur && S.botCur.o === id && Array.isArray(S.botCur.moves) ? S.botCur : null;
+  if (cur) { elo = BOT_ELOS.includes(cur.elo) ? cur.elo : S.botElo; start(cur.moves, cur.book !== false); }
+  else start();
+  B.onMove = onMove;
+  caption(`Sen ${meName}. Taşı sürükle ya da tıkla.`);
 }
 function lineViewer(host, o, li) {
   let ply = 0; const l = o.lines[li];
@@ -1324,6 +1435,7 @@ function route() {
   const h = location.hash || "#bugun";
   if (h.startsWith("#motif-")) { setNav("#motifler"); viewMotifs(h.slice(7)); }
   else if (h.startsWith("#acilis-")) { setNav("#acilislar"); viewOpening(h.slice(8)); }
+  else if (h.startsWith("#bot-")) { setNav("#acilislar"); viewBot(h.slice(5)); }
   else if (h.startsWith("#oyun-")) { setNav("#tal"); viewGame(h.slice(6), true); }
   else if (h === "#motifler") { setNav(h); viewMotifs(); }
   else if (h === "#acilislar") { setNav(h); viewOpenings(); }

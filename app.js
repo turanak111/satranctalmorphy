@@ -72,20 +72,24 @@ const boardEl = $("#board");
 const B = { chess: null, orient: "w", movable: null, sel: null, last: null, marks: {}, arrows: [], hot: null, onMove: null, onSquare: null, drag: null };
 boardEl.innerHTML = '<div class="grid"></div><svg class="arrows" viewBox="0 0 800 800" aria-hidden="true"></svg>';
 const gridEl = $(".grid", boardEl), arrEl = $(".arrows", boardEl);
+// Deneme tahtası: dersin tahtasına dokunmadan, o anki konumdan serbestçe hamle denenir.
+const SB = { on: false, start: null, v: null };
+const BV = () => SB.on ? SB.v : B;
 function sqAt(r, c) { return B.orient === "w" ? FILES[c] + (8 - r) : FILES[7 - c] + (r + 1); }
 function sqXY(sq) { const f = FILES.indexOf(sq[0]), rk = +sq[1] - 1; return B.orient === "w" ? [f * 100 + 50, (7 - rk) * 100 + 50] : [(7 - f) * 100 + 50, rk * 100 + 50]; }
 function drawBoard() {
-  const ch = B.chess; let html = "";
-  const legal = B.sel && ch ? ch.moves({ square: B.sel, verbose: true }) : [];
+  const X = BV(), ch = X.chess; let html = "";
+  boardEl.classList.toggle("sbon", SB.on);
+  const legal = X.sel && ch ? ch.moves({ square: X.sel, verbose: true }) : [];
   const checkSq = ch && ch.in_check() ? findKing(ch, ch.turn()) : null;
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
     const sq = sqAt(r, c), dark = (r + c) % 2 === 1, p = ch ? ch.get(sq) : null;
     const cls = ["sq"]; if (dark) cls.push("d");
-    if (B.last && B.last.includes(sq)) cls.push("last");
-    if (B.sel === sq) cls.push("sel");
+    if (X.last && X.last.includes(sq)) cls.push("last");
+    if (X.sel === sq) cls.push("sel");
     if (sq === checkSq) cls.push("chk");
-    if (B.marks[sq]) cls.push(B.marks[sq]);
-    if (B.hot === sq) cls.push("hot");
+    if (X.marks[sq]) cls.push(X.marks[sq]);
+    if (X.hot === sq) cls.push("hot");
     const lm = legal.find(m => m.to === sq); if (lm) cls.push(lm.captured ? "cap" : "dot");
     let inner = p ? `<div class="pc" style="background-image:url(${PIECE_IMG[p.color + p.type]})"></div>` : "";
     if (c === 0) inner += `<span class="co r">${sq[1]}</span>`;
@@ -94,7 +98,7 @@ function drawBoard() {
   }
   gridEl.innerHTML = html;
   arrEl.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>` +
-    B.arrows.map((a, i) => {
+    X.arrows.map((a, i) => {
       const pts = a.path.map(sqXY);
       const [x2, y2] = pts[pts.length - 1], [x1, y1] = pts[pts.length - 2];
       const L = Math.hypot(x2 - x1, y2 - y1) || 1, sx = x2 - (x2 - x1) / L * 30, sy = y2 - (y2 - y1) / L * 30;
@@ -108,34 +112,99 @@ function drawBoard() {
 function findKing(ch, color) { for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const sq = FILES[c] + (8 - r), p = ch.get(sq); if (p && p.type === "k" && p.color === color) return sq; } return null; }
 function setBoard(o) { Object.assign(B, { sel: null, last: null, marks: {}, arrows: [], hot: null, onSquare: null }, o); drawBoard(); updateTurn(); }
 function updateTurn() {
-  const ch = B.chess, el = $("#bbar"); if (!ch) { el.innerHTML = ""; return; }
+  const ch = BV().chess, el = $("#bbar"); if (!ch) { el.innerHTML = ""; sbPanel(); return; }
   const w = ch.turn() === "w";
-  el.innerHTML = `<div class="turn"><i style="background:${w ? "#fff" : "#111"}"></i>${w ? "Beyaz" : "Siyah"} oynayacak</div><button class="btn sm" id="flip" type="button">Tahtayı çevir</button>`;
+  el.innerHTML = `<div class="turn"><i style="background:${w ? "#fff" : "#111"}"></i>${w ? "Beyaz" : "Siyah"} oynayacak${SB.on ? ` <span class="sbtag">Deneme</span>` : ""}</div><div class="btns"><button class="btn sm${SB.on ? " pri" : ""}" id="sbt" type="button" aria-pressed="${SB.on}">${SB.on ? "Denemeyi kapat" : "Deneme tahtası"}</button><button class="btn sm" id="flip" type="button">Tahtayı çevir</button></div>`;
   $("#flip").onclick = () => { B.orient = B.orient === "w" ? "b" : "w"; drawBoard(); };
+  $("#sbt").onclick = () => SB.on ? sbClose() : sbOpen();
+  sbPanel();
 }
-function canPick(sq) { const p = B.chess && B.chess.get(sq); return p && B.movable && p.color === B.movable && B.chess.turn() === B.movable; }
+function canPick(sq) {
+  if (SB.on) { const p = SB.v.chess.get(sq); return p && p.color === SB.v.chess.turn(); }
+  const p = B.chess && B.chess.get(sq); return p && B.movable && p.color === B.movable && B.chess.turn() === B.movable;
+}
 function tryMove(from, to) {
-  if (!B.onMove) return false;
-  const legal = B.chess.moves({ square: from, verbose: true }).find(m => m.to === to);
+  const X = BV(), handler = SB.on ? sbMove : B.onMove;
+  if (!handler) return false;
+  const legal = X.chess.moves({ square: from, verbose: true }).find(m => m.to === to);
   if (!legal) return false;
-  B.sel = null; drawBoard();
-  B.onMove(from, to, legal);
+  X.sel = null; drawBoard();
+  handler(from, to, legal);
   return true;
+}
+// ---- Deneme tahtası
+function sbOpen() {
+  if (!B.chess || SB.on) return;
+  SB.start = B.chess.fen();
+  SB.v = { chess: new Chess(SB.start), sel: null, last: B.last ? B.last.slice() : null, marks: {}, arrows: [], hot: null };
+  SB.on = true; drawBoard(); updateTurn();
+}
+function sbClose() { if (!SB.on) return; SB.on = false; SB.v = null; drawBoard(); updateTurn(); }
+function sbMove(from, to, legal) {
+  const m = SB.v.chess.move({ from, to, promotion: legal.promotion });
+  if (m) SB.v.last = [m.from, m.to];
+  drawBoard(); updateTurn();
+}
+function sbAfter() { const h = SB.v.chess.history({ verbose: true }), lm = h[h.length - 1]; SB.v.last = lm ? [lm.from, lm.to] : null; SB.v.sel = null; drawBoard(); updateTurn(); }
+// "1.e4 e5 2.Nf3" ya da "Bxf7+ Kxf7" gibi yazılmış hamleleri sırayla oynar
+function sbPlayText(txt) {
+  const toks = String(txt).replace(/\d+\.(\.\.)?/g, " ").replace(/…/g, " ").split(/[\s,;]+/).map(x => x.replace(/[!?]+$/, "")).filter(x => x && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(x));
+  let n = 0;
+  for (const t of toks) { const m = SB.v.chess.move(t, { sloppy: true }); if (!m) { sbAfter(); return `"${t}" bu konumda oynanamıyor${n ? ` (${n} hamle oynandı)` : ""}.`; } n++; }
+  sbAfter(); return n ? "" : "Hamle bulunamadı.";
+}
+function sbPanel() {
+  let el = $("#sbx");
+  if (!SB.on) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement("div"); el.id = "sbx"; el.className = "sbx";
+    $("#bbar").insertAdjacentElement("afterend", el);
+    el.innerHTML = `<p class="small mute">İki tarafın taşlarını da oynatabilirsin. Dersin tahtası olduğu yerde bekliyor; kapatınca oraya dönersin. Koça şimdi yazarsan bu konumu görür.</p>
+<div class="sbmoves" id="sbm"></div>
+<div class="btns"><button class="btn sm" id="sbu" type="button">← Geri al</button><button class="btn sm" id="sbr" type="button">Başa dön</button><button class="btn sm" id="sbe" type="button">Motor</button></div>
+<div class="sbin"><input type="text" id="sbi" placeholder="Hamleleri yaz: Bxf7+ Kxf7 Qd5+" autocomplete="off" spellcheck="false" aria-label="Denenecek hamleler"><button class="btn sm" id="sbp" type="button">Oyna</button></div>
+<div class="small" id="sbmsg" role="status"></div><div class="eng small" id="sbeng" hidden></div>`;
+    $("#sbu", el).onclick = () => { if (SB.v.chess.undo()) { $("#sbeng", el).hidden = true; sbAfter(); } };
+    $("#sbr", el).onclick = () => { SB.v.chess = new Chess(SB.start); $("#sbeng", el).hidden = true; sbAfter(); };
+    const play = () => { const i = $("#sbi", el), msg = sbPlayText(i.value); $("#sbmsg", el).textContent = msg; if (!msg) i.value = ""; $("#sbeng", el).hidden = true; };
+    $("#sbp", el).onclick = play;
+    $("#sbi", el).onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); play(); } };
+    $("#sbe", el).onclick = async () => {
+      const out = $("#sbeng", el), ch = new Chess(SB.v.chess.fen()), b = $("#sbe", el); out.hidden = false;
+      if (ch.game_over()) { out.textContent = ch.in_checkmate() ? "Mat." : "Oyun berabere bitti."; return; }
+      out.textContent = "Motor hesaplıyor…"; b.disabled = true;
+      try {
+        const r = await engSearch(ch.fen(), { depth: 18, movetime: 3000, multipv: 2 });
+        const sign = ch.turn() === "w" ? 1 : -1;
+        if (out.isConnected && SB.on && SB.v.chess.fen() === ch.fen()) out.textContent = `${engName()}, derinlik ${r.lines[0].depth}. Beyaz açısından ${fmtScore(r.lines[0], sign)}. En iyi: ${r.lines.map(l => lineSan(ch.fen(), uciSan(ch.fen(), l.pv, 6)) + " (" + fmtScore(l, sign) + ")").join(" · ")}`;
+      } catch (e) { if (out.isConnected) out.textContent = "Motor bu cihazda çalışmadı."; }
+      b.disabled = false;
+    };
+  }
+  const h = SB.v.chess.history();
+  $("#sbm", el).textContent = h.length ? lineSan(SB.start, h) : "Henüz hamle yok. Tahtada bir taş oynat ya da hamleleri aşağıya yaz.";
+  $("#sbu", el).disabled = $("#sbr", el).disabled = !h.length;
+}
+// Koça giden mesaja deneme tahtasının durumu eklenir
+function sbNote() {
+  if (!SB.on) return "";
+  const ch = SB.v.chess, h = ch.history();
+  return `\n\n(Öğrenci şu an DENEME TAHTASINDA kendi hamlelerini deniyor; sorusu büyük ihtimalle bu konumla ilgili. Denemeye başladığı konum FEN: ${SB.start}. Denediği hamleler: ${h.length ? lineSan(SB.start, h) : "henüz yok"}. Deneme tahtasındaki konum, ${ch.turn() === "w" ? "Beyaz" : "Siyah"} oynayacak. FEN: ${ch.fen()}. Araçlarda bu konumdan başlamak için fen alanına bu FEN'i ver.)`;
 }
 function squareFromPoint(x, y) { const el = document.elementFromPoint(x, y); const s = el && el.closest && el.closest(".sq"); return s && boardEl.contains(s) ? s.dataset.sq : null; }
 boardEl.addEventListener("pointerdown", e => {
-  const s = e.target.closest(".sq"); if (!s) return; const sq = s.dataset.sq;
-  if (B.onSquare) { B.onSquare(sq); return; }
-  if (B.sel && B.sel !== sq && tryMove(B.sel, sq)) return;
+  const s = e.target.closest(".sq"); if (!s) return; const sq = s.dataset.sq, X = BV();
+  if (!SB.on && B.onSquare) { B.onSquare(sq); return; }
+  if (X.sel && X.sel !== sq && tryMove(X.sel, sq)) return;
   if (canPick(sq)) {
-    B.sel = sq; drawBoard();
-    const p = B.chess.get(sq), size = boardEl.clientWidth / 8;
+    X.sel = sq; drawBoard();
+    const p = X.chess.get(sq), size = boardEl.clientWidth / 8;
     const g = document.createElement("div"); g.className = "ghost";
     g.style.cssText = `width:${size}px;height:${size}px;background-image:url(${PIECE_IMG[p.color + p.type]});left:${e.clientX - size / 2}px;top:${e.clientY - size / 2}px;opacity:0`;
     document.body.appendChild(g);
     B.drag = { from: sq, g, size, moved: false };
     boardEl.setPointerCapture(e.pointerId);
-  } else if (B.sel) { B.sel = null; drawBoard(); }
+  } else if (X.sel) { X.sel = null; drawBoard(); }
 });
 boardEl.addEventListener("pointermove", e => {
   const d = B.drag; if (!d) return;
@@ -157,7 +226,7 @@ function caption(t) { $("#bcap").textContent = t || ""; }
 // ================= Görünüm altyapısı =================
 const view = $("#view"), stage = $("#stage");
 let token = 0; // eski oturumların zamanlayıcılarını iptal etmek için
-function show(html, { board = true, first = false } = {}) { abortChats(); token++; stage.classList.toggle("noboard", !board); stage.classList.toggle("vfirst", first); view.innerHTML = html; if (board && !first && window.innerWidth < 900) window.scrollTo({ top: 0 }); caption(""); return token; }
+function show(html, { board = true, first = false } = {}) { abortChats(); token++; if (SB.on) { SB.on = false; SB.v = null; sbPanel(); } stage.classList.toggle("noboard", !board); stage.classList.toggle("vfirst", first); view.innerHTML = html; if (board && !first && window.innerWidth < 900) window.scrollTo({ top: 0 }); caption(""); return token; }
 function phaseOf(n) { return (DATA.plan.phases || []).find(p => n >= p.weeks[0] && n <= p.weeks[1]) || null; }
 const heroName = g => g.kind === "tal" ? "Tal" : g.kind === "morphy" ? "Morphy" : "Usta";
 const heroGen = g => g.kind === "tal" ? "Tal'ın" : g.kind === "morphy" ? "Morphy'nin" : "Ustanın";
@@ -410,8 +479,17 @@ function checkLine(baseFen, moves) {
   return parts.join(" ");
 }
 // Koça verilen araç. getFen(input) başlangıç konumunu döndürür ya da Error fırlatır.
+function fenOf(input, getFen) {
+  if (input && typeof input.fen === "string" && input.fen.trim()) {
+    const f = input.fen.trim(), v = new Chess().validate_fen(f);
+    if (!v.valid) throw new Error("FEN geçersiz: " + v.error);
+    return f;
+  }
+  return getFen(input);
+}
 function lineTool(getFen, withPly, baseDesc, startOpt = false) {
   const props = { moves: { type: "array", items: { type: "string" }, description: 'SAN hamleleri sırayla, ör. ["Nxe5", "Qh5"]. Boş dizi başlangıç konumunu ve yasal hamleleri verir.' } };
+  props.fen = { type: "string", description: "İsteğe bağlı. Başlangıç konumu olarak bu FEN kullanılır (ör. öğrencinin mesajındaki deneme tahtası FEN'i); verilirse öteki başlangıç seçenekleri yok sayılır." };
   if (startOpt) props.from = { type: "string", enum: ["board", "start"], description: 'Nereden başlansın: "board" = öğrencinin tahtasındaki konum (varsayılan), "start" = satrancın başlangıç konumu; o zaman moves 1. hamleden itibaren tam hattı içerir (ör. ["e4","e5","Nf3",...]). Tahtadakinden ÖNCEKİ bir hamleyi ya da başka bir hattı incelemek için "start" kullan.' };
   if (withPly) props.ply = { type: "integer", description: "Oyunun başından kaç yarım hamle sonrasından başlanacağı (0 = ilk konum)." };
   return {
@@ -423,7 +501,7 @@ function lineTool(getFen, withPly, baseDesc, startOpt = false) {
     run(input) {
       if (!input || typeof input !== "object") throw new Error("girdi bir nesne olmalı");
       if (!Array.isArray(input.moves) || !input.moves.every(x => typeof x === "string")) throw new Error("moves bir metin dizisi olmalı");
-      return checkLine(getFen(input), input.moves);
+      return checkLine(fenOf(input, getFen), input.moves);
     }
   };
 }
@@ -519,6 +597,7 @@ function engCompareText(r, labels) {
 // Koçun motor aracı
 function engineTool(getFen, withPly, baseDesc, startOpt = false) {
   const props = { moves: { type: "array", items: { type: "string" }, description: 'Önce oynanacak SAN hamleleri, ör. ["Bxf6", "Qxf6"]. Boş dizi başlangıç konumunu değerlendirir.' } };
+  props.fen = { type: "string", description: "İsteğe bağlı. Başlangıç konumu olarak bu FEN kullanılır (ör. öğrencinin mesajındaki deneme tahtası FEN'i); verilirse öteki başlangıç seçenekleri yok sayılır." };
   if (startOpt) props.from = { type: "string", enum: ["board", "start"], description: 'Nereden başlansın: "board" = öğrencinin tahtasındaki konum (varsayılan), "start" = satrancın başlangıç konumu; o zaman moves 1. hamleden itibaren tam hattı içerir (ör. ["e4","e5","Nf3",...]). Tahtadakinden ÖNCEKİ bir hamleyi ya da başka bir hattı incelemek için "start" kullan.' };
   if (withPly) props.ply = { type: "integer", description: "Oyunun başından kaç yarım hamle sonrasından başlanacağı (0 = ilk konum)." };
   return {
@@ -528,7 +607,7 @@ function engineTool(getFen, withPly, baseDesc, startOpt = false) {
     async run(input) {
       if (!input || typeof input !== "object") throw new Error("girdi bir nesne olmalı");
       if (!Array.isArray(input.moves) || !input.moves.every(x => typeof x === "string")) throw new Error("moves bir metin dizisi olmalı");
-      const base = getFen(input), ch = new Chess(base), played = [];
+      const base = fenOf(input, getFen), ch = new Chess(base), played = [];
       for (const s of input.moves.slice(0, 40)) { const m = ch.move(String(s).trim(), { sloppy: true }); if (!m) return `"${s}" bu konumda yasal değil (yasal kısım: ${played.length ? lineSan(base, played) : "yok"}). Önce check_line ile hattı düzelt.`; played.push(m.san); }
       if (ch.in_checkmate()) return `${lineSan(base, played)}: MAT.`;
       if (ch.game_over()) return `${lineSan(base, played)}: oyun berabere bitti.`;
@@ -661,6 +740,7 @@ function mountChat(host, o) {
     ta.value = "";
     let body = raw ? (first ? (o.askLabel ? "Öğrencinin kendi düşüncesi: " : "Öğrencinin mesajı: ") + raw : raw) : "";
     if (o.decorate) body = o.decorate(body);
+    body += sbNote();
     try {
       const t = await chatSend(chat, body, x => { coach.textContent = x; coach.classList.remove("wait"); });
       coach.textContent = t; coach.classList.remove("wait");

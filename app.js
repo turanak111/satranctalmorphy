@@ -867,12 +867,22 @@ ${chatRules()}`;
 }
 
 // ================= Görünümler =================
+// Her gün başka bir oyun ve (haftada birden çok varsa) başka bir açılış: tema aynı kalır.
+const dayIdx = () => ((daysBetween(S.start, today()) % 7) + 7) % 7;
+function dayGame(w) {
+  const main = DATA.gameById[w.game], kind = main.kind;
+  const opGames = w.openings.flatMap(id => (DATA.openingById[id] || { games: [] }).games);
+  const same = DATA.games.filter(g => g.kind === kind).map(g => g.id);
+  const pool = [...new Set([w.game, ...same.filter(id => opGames.includes(id)), ...same, ...opGames])].filter(id => DATA.gameById[id]);
+  return DATA.gameById[pool[dayIdx() % pool.length]];
+}
+const dayOpening = w => DATA.openingById[w.openings[dayIdx() % w.openings.length]];
 function viewToday() {
   const w = weekObj(), d = S.done[today()] || {};
-  const g = DATA.gameById[w.game], op = DATA.openingById[w.openings[0]];
+  const g = dayGame(w), op = dayOpening(w);
   const motifNames = w.motifs.map(id => DATA.motifById[id].name).join(", ");
   const steps = DATA.plan.daily.map(s => {
-    const what = { warm: s.what, motif: `${motifNames}: ${s.what}`, tal: `${g.white.split(",")[0]} – ${g.black.split(",")[0]}, ${g.year}. ${s.what.replace("ustanın", g.kind === "model" ? "ustanın" : heroGen(g))}`, open: `${op.name}. ${s.what}` }[s.id];
+    const what = { warm: s.what, motif: `${motifNames}: ${s.what}`, tal: `${g.white.split(",")[0]} – ${g.black.split(",")[0]}, ${g.year}. ${s.what.replace("Haftanın oyununda", "Bugünün oyununda").replace("ustanın", g.kind === "model" ? "ustanın" : heroGen(g))}`, open: `${op.name}. ${s.what}` }[s.id];
     return `<li class="step ${d[s.id] ? "done" : ""}"><div class="min">${d[s.id] ? "✓" : s.min}<small>${d[s.id] ? "bitti" : "dk"}</small></div><div><b>${esc(s.id === "tal" ? heroGen(g) + " hamlesini bul" : s.name)}</b><span class="small mute">${esc(what)}</span></div><button class="btn ${d[s.id] ? "sm" : "pri"}" data-step="${s.id}" type="button">${d[s.id] ? "Tekrar" : "Başla"}</button></li>`;
   }).join("");
   const ph = phaseOf(curWeek());
@@ -886,7 +896,7 @@ function viewToday() {
   ${ydDone && !Object.keys(d).length ? `<div class="fb ok">Dünkü antrenman kaydedildi. Bugün yeni gün: yeni bulmacalar seni bekliyor.</div>` : ""}
   <ol class="steps">${steps}</ol>
   ${dayDone(today()) ? `<div class="fb ok">Bugünkü antrenman tamam ve kaydedildi. ${di + 2 <= 7 ? `${di + 2}. gün yarın sabah burada açılır` : `Yarın ${Math.min(12, curWeek() + 1)}. hafta başlar`}; gün gece yarısı değişir. Şimdi bir rapid oyna, Tal Kontrolü'nü uygula ya da açılışını bota karşı dene.</div><div class="btns"><a class="btn sm" href="#bot-${esc(op.id)}">${esc(op.name)}: bota karşı oyna</a><a class="btn sm" href="#plan">Haftayı elle değiştir</a></div>` : ""}
-  <p class="small mute" style="margin-top:10px">Haftanın oyunu ve açılışı 7 gün aynı kalır, bulmacalar her gün değişir. Daha fazla çalışmak istersen bitmiş adımda Tekrar'a bas.</p></div>
+  <p class="small mute" style="margin-top:10px">Haftanın teması 7 gün aynı kalır; oyun, bulmacalar ve ezber hattı her gün değişir. Daha fazla çalışmak istersen bitmiş adımda Tekrar'a bas.</p></div>
   <div class="panel"><h3>Bu haftanın hedefleri</h3><ul class="lst">${w.goals.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
   <h3 style="margin-top:12px">Her hamlede: Tal Kontrolü</h3><ol class="lst">${DATA.plan.ritual.every.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
   ${ph && ph.id === "morphy" ? `<div class="panel"><h3>Morphy'nin 3 kuralı</h3><p class="small mute">İlk 6 hafta her oyunda bunları uygula. Rakibin bunları çiğnediğinde onu cezalandır.</p>${morphyRulesHtml()}</div>` : ""}</div>`, { first: true });
@@ -906,9 +916,9 @@ function runStep(k) {
     show(`<div id="host"></div>`);
     puzzleSession($("#host"), pickPuzzles(pool, 6), { title: "Haftanın motifi: " + w.motifs.map(id => DATA.motifById[id].name).join(" + "), sub: DATA.motifById[w.motifs[0]].short, onFinish: (r, el) => { markDone("motif"); el.innerHTML = `<a class="btn pri" href="#bugun">Bugün'e dön</a>`; } });
   } else if (k === "tal") {
-    viewGame(w.game, true, () => markDone("tal"));
+    viewGame(dayGame(w).id, true, () => markDone("tal"));
   } else if (k === "open") {
-    viewOpening(w.openings[0], "drill", () => markDone("open"));
+    viewOpening(dayOpening(w).id, "drill", () => markDone("open"));
   }
 }
 

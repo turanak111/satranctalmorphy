@@ -397,14 +397,14 @@ function checkLine(baseFen, moves) {
   return parts.join(" ");
 }
 // Koça verilen araç. getFen(input) başlangıç konumunu döndürür ya da Error fırlatır.
-function lineTool(getFen, withPly) {
+function lineTool(getFen, withPly, baseDesc) {
   const props = { moves: { type: "array", items: { type: "string" }, description: 'SAN hamleleri sırayla, ör. ["Nxe5", "Qh5"]. Boş dizi başlangıç konumunu ve yasal hamleleri verir.' } };
   if (withPly) props.ply = { type: "integer", description: "Oyunun başından kaç yarım hamle sonrasından başlanacağı (0 = ilk konum)." };
   return {
     name: "check_line",
     description: withPly
       ? "Öğrencinin oyununda ply yarım hamle sonrasındaki konumdan başlayıp verilen SAN hamlelerini chess.js ile oynatır. Döndürür: her hamle yasal mı, şah ya da mat var mı, son hamleden sonra rakibin mat eden hamleleri, alabileceği taşlar ve geri alma, şah çekişleri, materyal, FEN ve tahta. Değerlendirme yapmaz, yalnızca kurallar."
-      : "Ders konumundan (ilk mesajdaki FEN; ustanın ya da doğru hamlenin ÖNCESİ) başlayıp verilen SAN hamlelerini chess.js ile oynatır. Döndürür: her hamle yasal mı, şah ya da mat var mı, son hamleden sonra rakibin mat eden hamleleri, alabileceği taşlar ve geri alma, şah çekişleri, materyal, FEN ve tahta. Değerlendirme yapmaz, yalnızca kurallar.",
+      : (baseDesc || "Ders konumundan (ilk mesajdaki FEN; ustanın ya da doğru hamlenin ÖNCESİ)") + " başlayıp verilen SAN hamlelerini chess.js ile oynatır. Döndürür: her hamle yasal mı, şah ya da mat var mı, son hamleden sonra rakibin mat eden hamleleri, alabileceği taşlar ve geri alma, şah çekişleri, materyal, FEN ve tahta. Değerlendirme yapmaz, yalnızca kurallar.",
     schema: { type: "object", properties: props, required: withPly ? ["moves", "ply"] : ["moves"] },
     run(input) {
       if (!input || typeof input !== "object") throw new Error("girdi bir nesne olmalı");
@@ -503,12 +503,12 @@ function engCompareText(r, labels) {
   return `${engName()}, derinlik ${r.depth}: ${parts.join(" · ")}.${r.best && !sameBest ? ` Motorun ilk tercihi ise ${r.best.san} ${fmtScore(r.best.score)}.` : ""}${r.best ? ` Motorun hattı: ${r.best.line.join(" ")}` : ""}`;
 }
 // Koçun motor aracı
-function engineTool(getFen, withPly) {
+function engineTool(getFen, withPly, baseDesc) {
   const props = { moves: { type: "array", items: { type: "string" }, description: 'Önce oynanacak SAN hamleleri, ör. ["Bxf6", "Qxf6"]. Boş dizi başlangıç konumunu değerlendirir.' } };
   if (withPly) props.ply = { type: "integer", description: "Oyunun başından kaç yarım hamle sonrasından başlanacağı (0 = ilk konum)." };
   return {
     name: "engine_eval",
-    description: `Stockfish 19 motoruyla, ${withPly ? "oyunda ply yarım hamle sonrasındaki konumdan" : "ders konumundan (ilk mesajdaki FEN)"} başlayıp verilen hamleler oynandıktan sonraki konumu değerlendirir. Döndürür: değerlendirme (Beyaz açısından, piyon cinsinden; M mat), derinlik ve en iyi iki devam (SAN). Bir değerlendirme birkaç saniye sürer; bir cevapta en fazla 3-4 kez çağır.`,
+    description: `Stockfish 19 motoruyla, ${withPly ? "oyunda ply yarım hamle sonrasındaki konumdan" : (baseDesc ? baseDesc.toLowerCase() : "ders konumundan (ilk mesajdaki FEN)")} başlayıp verilen hamleler oynandıktan sonraki konumu değerlendirir. Döndürür: değerlendirme (Beyaz açısından, piyon cinsinden; M mat), derinlik ve en iyi iki devam (SAN). Bir değerlendirme birkaç saniye sürer; bir cevapta en fazla 3-4 kez çağır.`,
     schema: { type: "object", properties: props, required: withPly ? ["moves", "ply"] : ["moves"] },
     async run(input) {
       if (!input || typeof input !== "object") throw new Error("girdi bir nesne olmalı");
@@ -711,6 +711,47 @@ ${COACH_RULES}
 ${chatRules()}`;
   return { intro: () => intro + (getEng() ? `\n\nMotor sonucu (öğrencinin açısından, piyon cinsinden): ${getEng()}` : ""), tools: [lineTool(() => fenAtMove, false), engineTool(() => fenAtMove, false)], reasoning: true, askLabel: `Benim hamlem (${last}) neden olmadı?`, reasonLabel: `${last} oynarken ne düşündün? (isteğe bağlı)` };
 }
+function drillChat(o, l, miss, getEng = () => "") {
+  const pos = new Chess(miss.fen), side = o.side === "w" ? "Beyaz" : "Siyah";
+  const intro = `Sen Türkçe konuşan, Morphy ve Tal tarzı saldırı satrancı öğreten bir koçsun. Öğrencin chess.com rapid 1450 civarında.
+Öğrenci repertuvarındaki ${o.name} açılışını (${o.group}; öğrenci ${side} oynuyor) ezberliyor. Açılışın fikri: ${o.tagline} ${o.summary}
+Hat: ${l.name}: ${lineSan(new Chess().fen(), l.moves)}
+${plyNum(miss.ply)} hamlesinde repertuvar ${miss.right} oynuyor, öğrenci ${miss.wrong} oynadı.
+Konum (FEN): ${miss.fen}
+Tahta (büyük harf beyaz, küçük harf siyah; ${side} oynayacak):
+${pos.ascii()}
+Repertuvardaki not: ${(l.why && l.why[miss.ply]) || "yok"}
+
+Kesin bilgiler (chess.js):
+- Öğrenci ${moveFacts(miss.fen, miss.wrong)}
+- Repertuvar ${moveFacts(miss.fen, miss.right)}
+
+Görev: Öğrencinin hamlesini değerlendir. Açılışta çoğu zaman birden fazla iyi hamle vardır: öğrencinin hamlesi de oynanabilirse bunu açıkça söyle, kötüyse neden kötü olduğunu somut göster. Öğrenci kendi düşüncesini yazdıysa ona cevap vererek başla. Sonra repertuvar hamlesinin bu açılışın saldırı planına nasıl hizmet ettiğini anlat: hangi kare hedef, hangi taş nereye gidecek, hangi piyon kırılması hazırlanıyor. Son cümlede bu hamleyi hatırlamak için tek bir ipucu ver.
+${COACH_RULES}
+${chatRules()}`;
+  return {
+    intro: () => intro + (getEng() ? `\n\nMotor sonucu (${side} açısından, piyon cinsinden): ${getEng()}` : ""),
+    tools: [lineTool(() => miss.fen, false), engineTool(() => miss.fen, false)], reasoning: true,
+    askLabel: `Koça sor: neden ${miss.wrong} değil de ${miss.right}?`, reasonLabel: `${miss.wrong} oynarken ne düşündün? (isteğe bağlı)`
+  };
+}
+function openingChat(o) {
+  let lastFen = new Chess().fen();
+  const m = o.map, side = o.side === "w" ? "Beyaz" : "Siyah", start = new Chess().fen();
+  const intro = `Sen Türkçe konuşan, Morphy ve Tal tarzı saldırı satrancı öğreten bir koçsun. Öğrencin chess.com rapid 1450 civarında, şah kanadına saldırmayı seviyor ve 1600'e çıkmak istiyor.
+Öğrenci repertuvarındaki bir açılışı çalışıyor: ${o.name} (${o.group}; öğrenci ${side} oynuyor). Açılışın fikri: ${o.tagline} ${o.summary}
+Saldırı haritası. Hedef kareler: ${m.targets.map(t => `${t.sq} (${t.label})`).join("; ")}. Taşların yolları: ${m.arrows.map(a => `${a.path.join("-")} ${a.label}`).join("; ")}. Piyon kırılmaları: ${m.breaks.join(" ")} Rakip şunu yaparsa: ${m.ifThen.map(r => `${r.if} → ${r.then}`).join("; ")}.
+Repertuvar hatları: ${o.lines.map(l => `${l.name}: ${lineSan(start, l.moves)}`).join(" | ")}
+Öğrencinin her mesajının sonunda tahtasında o an duran konum yazılı. Soruyu önce o konuma göre anla; araçlar da o konumdan başlar. Öğrenci repertuvar dışı bir rakip hamlesi sorarsa planı haritaya göre anlat ve hattı motorla kontrol et.
+Satranç motoru kullanmıyorsun; somut hatları araçlarla kontrol et. Hamleleri SAN ile yaz. Başlık, liste ya da markdown kullanma. İlk cevabın da kısa olsun: 3-8 cümle.
+${chatRules()}`;
+  const baseDesc = "Öğrencinin son mesajındaki tahta konumundan";
+  return {
+    intro, tools: [lineTool(() => lastFen, false, baseDesc), engineTool(() => lastFen, false, baseDesc)],
+    placeholder: "Ör. Bu açılışta neden d4'ü bu kadar erken itiyoruz? Rakip başka bir hamle yaparsa ne yaparım?",
+    decorate: body => { lastFen = B.chess ? B.chess.fen() : start; const ch = new Chess(lastFen); return `${body}\n\n(Tahtadaki konum, ${ch.turn() === "w" ? "Beyaz" : "Siyah"} oynayacak. FEN: ${lastFen})`; }
+  };
+}
 function solutionSan(p) { const ch = new Chess(p.fen); return p.moves.map(u => ch.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); }
 function puzzleWhyChat(p) {
   const san = solutionSan(p); const pos = new Chess(p.fen); pos.move(san[0]); const fen = pos.fen();
@@ -798,7 +839,8 @@ function showMap(o, hl) {
 function viewOpening(id, tab = "map", onDrillDone) {
   const o = DATA.openingById[id]; if (!o) return viewOpenings();
   const tabs = [["map", "Saldırı haritası"], ["lines", "Hatlar"], ["drill", "Ezber"], ["quiz", "Planı bul"], ["puz", "Bulmacalar"]];
-  show(`<div class="stack-v"><div><a href="#acilislar" class="small">← Tüm açılışlar</a><h2>${esc(o.name)}</h2><p>${esc(o.summary)}</p></div><div class="tabs" role="group">${tabs.filter(t => t[0] !== "quiz" || o.quiz.length).map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === tab}">${n}</button>`).join("")}</div><div id="otab"></div></div>`);
+  show(`<div class="stack-v"><div><a href="#acilislar" class="small">← Tüm açılışlar</a><h2>${esc(o.name)}</h2><p>${esc(o.summary)}</p></div><div class="tabs" role="group">${tabs.filter(t => t[0] !== "quiz" || o.quiz.length).map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === tab}">${n}</button>`).join("")}</div><div id="otab"></div><div class="panel"><h3>Koça sor</h3><p class="small mute">Bu açılışın haritasını ve hatlarını bilir, tahtadaki konumu görür. Ör. "Neden bu hamle?", "Rakip şunu oynarsa ne yaparım?", "Bu fedayı şurada yapabilir miyim?"</p><div id="ochat"></div></div></div>`);
+  if (aiReady()) mountChat($("#ochat"), openingChat(o)); else $("#ochat").innerHTML = noAiHint();
   $$("[data-t]").forEach(b => b.onclick = () => { token++; $$("[data-t]").forEach(x => x.setAttribute("aria-pressed", x === b)); caption(""); render(b.dataset.t); });
   const host = $("#otab");
   function render(t) {
@@ -851,7 +893,7 @@ function lineDrill(host, o, onDone, forced) {
   const my = token; const st = S.lines[o.id] ||= {};
   const t = today();
   const li = forced != null ? forced : (o.lines.map((_, i) => i).sort((a, b) => ((st[a] && st[a].due) || "0").localeCompare((st[b] && st[b].due) || "0"))[0]);
-  const l = o.lines[li]; const ch = new Chess(); let ply = 0, errs = 0;
+  const l = o.lines[li]; const ch = new Chess(); let ply = 0, errs = 0; const misses = [];
   host.innerHTML = `<div class="panel"><h3>Ezber: ${esc(l.name)}</h3><p class="small mute">${o.side === "w" ? "Beyaz" : "Siyah"} hamlelerini sen oyna, rakibin hamleleri otomatik gelir. ${st[li] && st[li].due ? `Bu hattın tekrar tarihi: ${esc(st[li].due)}.` : "Bu hattı ilk kez çalışıyorsun."}</p><div id="dfb" class="fb info">Hamleni yap.</div><div class="note" id="dnote"></div><div class="btns"><button class="btn sm" id="dh" type="button">İpucu</button><button class="btn sm" id="dl" type="button">Hattı izle</button></div></div>`;
   const fb = (c, x) => { const e = $("#dfb", host); if (e) { e.className = "fb " + c; e.textContent = x; } caption(x); };
   const advance = async () => {
@@ -863,6 +905,17 @@ function lineDrill(host, o, onDone, forced) {
       B.movable = null; drawBoard(); srsMark(st, li, errs === 0);
       fb(errs ? "info" : "ok", errs ? `Hat bitti, ${errs} hata. Yarın tekrar gelecek.` : "Hatasız! Bu hat kalıcı hafızaya gidiyor.");
       if (onDone) { onDone(); $(".btns", host).insertAdjacentHTML("beforeend", `<a class="btn pri" href="#bugun">Bugün'e dön</a>`); }
+      if (misses.length) {
+        $(".panel", host).insertAdjacentHTML("beforeend", `<h3 style="margin-top:14px">Hatalarını konuş</h3><p class="small mute">Birini seç: motor iki hamleyi puanlar${aiReady() ? ", koç da neden repertuvar hamlesinin seçildiğini anlatır" : ""}.</p><div class="btns" id="dmiss"></div><div id="deng" hidden></div><div id="dchat" hidden></div>`);
+        misses.forEach((x, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn sm"; b.textContent = `${plyNum(x.ply)} senin ${x.wrong}, repertuvar ${x.right}`; b.onclick = () => {
+          $$("#dmiss button", host).forEach(y => y.classList.toggle("on", y === b)); abortChats();
+          let engNote = ""; showEngine($("#deng", host), x.fen, [x.right, x.wrong], ["Repertuvar:", "Senin:"], t => { engNote = t; });
+          if (aiReady()) mountChat($("#dchat", host), drillChat(o, l, x, () => engNote)); else { $("#dchat", host).hidden = false; $("#dchat", host).innerHTML = noAiHint(); }
+          const pos = new Chess(x.fen); const h = linePos(o, li, x.ply).history({ verbose: true }), lm = h[h.length - 1];
+          setBoard({ chess: pos, orient: o.side, movable: null, last: lm ? [lm.from, lm.to] : null });
+          caption(`${plyNum(x.ply)} hamlesindeki konum. Repertuvar: ${x.right}.`);
+        }; $("#dmiss", host).appendChild(b); });
+      }
       return;
     }
     B.movable = o.side; drawBoard(); updateTurn();
@@ -871,7 +924,7 @@ function lineDrill(host, o, onDone, forced) {
   B.onMove = (from, to) => {
     const exp = l.moves[ply]; const m = ch.move({ from, to, promotion: "q" });
     if (m.san === exp) { ply++; B.last = [m.from, m.to]; const why = l.why && l.why[ply - 1]; $("#dnote", host).textContent = why || ""; fb("ok", "Doğru: " + m.san); drawBoard(); advance(); }
-    else { ch.undo(); errs++; shake(); drawBoard(); fb("no", `${m.san} değil. Haritayı hatırla: bu açılışta hangi kare hedef?`); }
+    else { ch.undo(); errs++; if (misses.length < 5 && !misses.some(x => x.ply === ply && x.wrong === m.san)) misses.push({ fen: ch.fen(), wrong: m.san, right: exp, ply }); shake(); drawBoard(); fb("no", `${m.san} değil. Haritayı hatırla: bu açılışta hangi kare hedef?`); }
   };
   $("#dh", host).onclick = () => { const tmp = new Chess(ch.fen()); const m = tmp.move(l.moves[ply]); if (m) { errs = Math.max(errs, 1); B.marks = { [m.from]: "good" }; drawBoard(); } };
   $("#dl", host).onclick = () => lineViewer(host, o, li);

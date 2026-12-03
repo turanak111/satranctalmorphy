@@ -877,12 +877,37 @@ function dayGame(w) {
   return DATA.gameById[pool[dayIdx() % pool.length]];
 }
 const dayOpening = w => DATA.openingById[w.openings[dayIdx() % w.openings.length]];
+// Açılış adımı her gün bir sonraki işe geçer: önce öğrenilmemiş hatlar teker teker,
+// hepsi öğrenilince sırayla "planı bul" testi, açılış bulmacaları, bota karşı oyun ve tekrar.
+// Günün görevi o gün ilk bakıldığında seçilir ve gün boyu değişmez.
+function openTask(o) {
+  const P = (S.oplan ||= {})[o.id] ||= { d: null, t: null, n: 0 };
+  if (P.d === today() && P.t) return P.t;
+  const st = S.lines[o.id] || {};
+  const fresh = o.lines.findIndex((_, i) => !st[i]);
+  let t;
+  if (fresh >= 0) t = { kind: "line", li: fresh };
+  else {
+    const cyc = [o.quiz.length ? "quiz" : null, (DATA.puzzles.openings[o.puzzles] || []).length ? "puz" : null, "bot", "review"].filter(Boolean);
+    t = { kind: cyc[P.n % cyc.length] }; P.n++;
+  }
+  P.d = today(); P.t = t; save(); return t;
+}
+const isOpenTask = (id, kind) => { const P = (S.oplan || {})[id]; return !!(P && P.d === today() && P.t && P.t.kind === kind); };
+function openTaskText(o, t) {
+  const st = S.lines[o.id] || {}, learned = o.lines.filter((_, i) => st[i]).length;
+  if (t.kind === "line") return `Yeni hat (${t.li + 1}/${o.lines.length}): ${o.lines[t.li].name}. Önce hamleleri nedenleriyle izle, sonra tahtada ezberden oyna.`;
+  if (t.kind === "quiz") return `Bütün hatlar öğrenildi. Bugün "Planı bul" testi: açılış bitince hangi kareye saldırırsın?`;
+  if (t.kind === "puz") return `Bu açılıştan gelen gerçek oyunlardan 6 bulmaca: tipik tuzaklar ve kombinasyonlar.`;
+  if (t.kind === "bot") return `Bota karşı bir oyun: açılışı uygula, kitap bitince planı sürdür (oyun 5 dakikadan uzun sürebilir).`;
+  return `Tekrar: zamanı gelen hattı ezberden oyna (${learned}/${o.lines.length} hat öğrenildi).`;
+}
 function viewToday() {
   const w = weekObj(), d = S.done[today()] || {};
   const g = dayGame(w), op = dayOpening(w);
   const motifNames = w.motifs.map(id => DATA.motifById[id].name).join(", ");
   const steps = DATA.plan.daily.map(s => {
-    const what = { warm: s.what, motif: `${motifNames}: ${s.what}`, tal: `${g.white.split(",")[0]} – ${g.black.split(",")[0]}, ${g.year}. ${s.what.replace("Haftanın oyununda", "Bugünün oyununda").replace("ustanın", g.kind === "model" ? "ustanın" : heroGen(g))}`, open: `${op.name}. ${s.what}` }[s.id];
+    const what = { warm: s.what, motif: `${motifNames}: ${s.what}`, tal: `${g.white.split(",")[0]} – ${g.black.split(",")[0]}, ${g.year}. ${s.what.replace("Haftanın oyununda", "Bugünün oyununda").replace("ustanın", g.kind === "model" ? "ustanın" : heroGen(g))}`, open: `${op.name}. ${openTaskText(op, openTask(op))}` }[s.id];
     return `<li class="step ${d[s.id] ? "done" : ""}"><div class="min">${d[s.id] ? "✓" : s.min}<small>${d[s.id] ? "bitti" : "dk"}</small></div><div><b>${esc(s.id === "tal" ? heroGen(g) + " hamlesini bul" : s.name)}</b><span class="small mute">${esc(what)}</span></div><button class="btn ${d[s.id] ? "sm" : "pri"}" data-step="${s.id}" type="button">${d[s.id] ? "Tekrar" : "Başla"}</button></li>`;
   }).join("");
   const ph = phaseOf(curWeek());
@@ -918,7 +943,9 @@ function runStep(k) {
   } else if (k === "tal") {
     viewGame(dayGame(w).id, true, () => markDone("tal"));
   } else if (k === "open") {
-    viewOpening(dayOpening(w).id, "drill", () => markDone("open"));
+    const o = dayOpening(w), t = openTask(o);
+    if (t.kind === "bot") { location.hash = "#bot-" + o.id; return; }
+    viewOpening(o.id, { line: "lines", review: "drill", quiz: "quiz", puz: "puz" }[t.kind], () => markDone("open"), t);
   }
 }
 
@@ -954,7 +981,7 @@ function showMap(o, hl) {
   const marks = {}; m.targets.forEach(t => marks[t.sq] = "tgt");
   setBoard({ chess: ch, orient: o.side, movable: null, marks, hot: hl && hl.sq, arrows: m.arrows.map((a, i) => ({ path: a.path, n: i + 1, on: hl && hl.arrow != null ? hl.arrow === i : true })) });
 }
-function viewOpening(id, tab = "map", onDrillDone) {
+function viewOpening(id, tab = "map", onDrillDone, task) {
   const o = DATA.openingById[id]; if (!o) return viewOpenings();
   const tabs = [["map", "Saldırı haritası"], ["lines", "Hatlar"], ["drill", "Ezber"], ["quiz", "Planı bul"], ["puz", "Bulmacalar"]];
   show(`<div class="stack-v"><div><a href="#acilislar" class="small">← Tüm açılışlar</a><h2>${esc(o.name)}</h2><p>${esc(o.summary)}</p></div><div class="tabs" role="group">${tabs.filter(t => t[0] !== "quiz" || o.quiz.length).map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === tab}">${n}</button>`).join("")}<button type="button" class="btn sm" id="ojump">Koça sor ↓</button><a class="btn sm pri" href="#bot-${o.id}">Bota karşı oyna</a></div><div id="otab"></div><div class="panel" id="ochatp"><h3>Koça sor</h3><p class="small mute">Bu açılışın haritasını ve hatlarını bilir, tahtadaki konumu görür. Ör. "Neden bu hamle?", "Rakip şunu oynarsa ne yaparım?", "Bu fedayı şurada yapabilir miyim?"</p><div id="ochat"></div></div></div>`);
@@ -974,10 +1001,18 @@ function viewOpening(id, tab = "map", onDrillDone) {
       $$("[data-sq]", host).forEach(b => b.onclick = () => { $$(".legend button", host).forEach(x => x.classList.toggle("on", x === b)); showMap(o, { sq: b.dataset.sq }); });
       $$("[data-ar]", host).forEach(b => b.onclick = () => { $$(".legend button", host).forEach(x => x.classList.toggle("on", x === b)); showMap(o, { arrow: +b.dataset.ar }); });
     }
-    if (t === "lines") lineViewer(host, o, 0);
-    if (t === "drill") lineDrill(host, o, onDrillDone);
-    if (t === "quiz") quizRun(host, o, 0);
-    if (t === "puz") puzzleSession(host, pickPuzzles(DATA.puzzles.openings[o.puzzles], 6), { title: o.name + " bulmacaları", sub: "Bu açılıştan gelen gerçek oyunlardan alındı." });
+    const fin = doneFor(t), li = task && task.kind === "line" ? task.li : undefined;
+    if (t === "lines") lineViewer(host, o, li || 0);
+    if (t === "drill") lineDrill(host, o, fin, li);
+    if (t === "quiz") quizRun(host, o, 0, fin);
+    if (t === "puz") puzzleSession(host, pickPuzzles(DATA.puzzles.openings[o.puzzles], 6), { title: o.name + " bulmacaları", sub: "Bu açılıştan gelen gerçek oyunlardan alındı.", onFinish: fin ? (r, el) => { fin(); el.innerHTML = `<a class="btn pri" href="#bugun">Bugün'e dön</a>`; } : undefined });
+  }
+  // Bugün'den gelindiyse: görev notu, ve tamamlanma yalnızca görevin kendi sekmesinde sayılır
+  const doneTab = task ? { line: "drill", review: "drill", quiz: "quiz", puz: "puz" }[task.kind] : "drill";
+  const doneFor = t => t === doneTab ? onDrillDone : null;
+  if (task && onDrillDone) {
+    $("#otab").insertAdjacentHTML("beforebegin", `<div class="fb info" id="otask"><b>Bugünün görevi.</b> ${esc(openTaskText(o, task))}${task.kind === "line" ? ` <button type="button" class="btn sm" id="otgo">Ezbere geç →</button>` : ""}</div>`);
+    const go = $("#otgo"); if (go) go.onclick = () => { const b = $('[data-t="drill"]'); if (b) b.click(); };
   }
   render(tab);
 }
@@ -1018,6 +1053,7 @@ function viewBot(id) {
     over = true; busy = false; gen++;
     (S.bot ||= []).push({ o: id, elo, r: res, n: ch.history().length, d: today() }); if (S.bot.length > 200) S.bot.splice(0, S.bot.length - 200);
     keep(); draw(); stats();
+    const daily = isOpenTask(id, "bot"); if (daily) markDone("open");
     st(res === "w" ? `Kazandın! ${why}` : res === "l" ? `Kaybettin. ${why}` : `Berabere. ${why}`);
     const pg = new Chess(); ch.history().forEach(m => pg.move(m));
     const result = res === "d" ? "1/2-1/2" : (res === "w") === (me === "w") ? "1-0" : "0-1";
@@ -1025,7 +1061,7 @@ function viewBot(id) {
     pg.header("Event", header.Event, "White", header.White, "Black", header.Black, "Result", result);
     const pgn = pg.pgn();
     const end = $("#bend"); if (!end) return;
-    end.innerHTML = `<div class="btns"><button class="btn pri" id="bcoach" type="button">Koçla analiz et</button><button class="btn sm" id="bpgn" type="button">PGN'i kopyala</button></div>`;
+    end.innerHTML = `<div class="btns">${daily ? `<a class="btn pri" href="#bugun">Bugün'e dön</a>` : ""}<button class="btn ${daily ? "" : "pri"}" id="bcoach" type="button">Koçla analiz et</button><button class="btn sm" id="bpgn" type="button">PGN'i kopyala</button></div>`;
     $("#bcoach", end).onclick = () => { coachGame = { pgn, color: me, moves: ch.history(), header, result: null }; location.hash = "#koc"; };
     $("#bpgn", end).onclick = async () => { try { await navigator.clipboard.writeText(pgn); $("#bpgn", end).textContent = "Kopyalandı"; } catch (e) { $("#bpgn", end).textContent = "Kopyalanamadı"; } };
   }
@@ -1157,7 +1193,7 @@ function lineDrill(host, o, onDone, forced) {
   $("#dl", host).onclick = () => lineViewer(host, o, li);
   advance();
 }
-function quizRun(host, o, qi) {
+function quizRun(host, o, qi, onDone) {
   const q = o.quiz[qi]; if (!q) return;
   const ch = linePos(o, q.line, q.ply);
   host.innerHTML = `<div class="panel"><p class="small mute">Soru ${qi + 1}/${o.quiz.length}</p><h3>${esc(q.q)}</h3><p class="small">Cevap için tahtada bir kareye dokun.</p><div id="qfb"></div><div class="btns" id="qbtn"></div></div>`;
@@ -1172,7 +1208,8 @@ function quizRun(host, o, qi) {
     (S.quiz[o.id] ||= {})[qi] = ok; save();
     $("#qfb", host).innerHTML = `<div class="fb ${ok ? "ok" : "no"}">${ok ? "Doğru!" : "Olmadı. Doğrusu: " + esc(q.answer.join(", "))}</div><div class="note">${esc(q.explain)}</div>`;
     $("#qbtn", host).innerHTML = qi + 1 < o.quiz.length ? `<button class="btn pri" type="button" id="qn">Sonraki soru</button>` : `<button class="btn" type="button" id="qr">Baştan</button>`;
-    const n = $("#qn", host), r = $("#qr", host); if (n) n.onclick = () => quizRun(host, o, qi + 1); if (r) r.onclick = () => quizRun(host, o, 0);
+    const n = $("#qn", host), r = $("#qr", host); if (n) n.onclick = () => quizRun(host, o, qi + 1, onDone); if (r) r.onclick = () => quizRun(host, o, 0);
+    if (!n && onDone) { onDone(); $("#qbtn", host).insertAdjacentHTML("beforeend", `<a class="btn pri" href="#bugun">Bugün'e dön</a>`); }
   };
 }
 

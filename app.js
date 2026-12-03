@@ -204,9 +204,9 @@ function puzzleSession(host, list, { title, sub, onFinish, explainSrc } = {}) {
     }
     prog();
     const p = list[idx]; const ch = new Chess(p.fen); const solver = ch.turn() === "w" ? "b" : "w";
-    let step = 0, mistakes = 0, finished = false;
+    let step = 0, mistakes = 0, finished = false; const wrongs = []; let missFen = null;
     const tags = (p.th || []).map(t => THEME_TR[t]).filter(Boolean).slice(0, 4);
-    $("#pbody", host).innerHTML = `<p><b>${solver === "w" ? "Beyaz" : "Siyah"} oynuyor ve kazanıyor.</b> <span class="mute small">Puan ~${esc(p.r)}</span></p><div>${tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div><div id="pfb" class="fb info">Önce rakibin son hamlesine bak. Şahlar, almalar, tehditler. Sonra hattın tamamını kafanda bitir.</div><div class="btns"><button class="btn sm" id="ph" type="button">İpucu</button><button class="btn sm" id="ps" type="button">Çözümü göster</button><button class="btn sm" id="pw" type="button" hidden>Neden işe yarıyor?</button><button class="btn pri" id="pn" type="button" hidden>Sonraki</button><a class="btn sm" href="https://lichess.org/training/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">Lichess'te aç</a></div><div id="pwhy" class="note coach-out" hidden></div>`;
+    $("#pbody", host).innerHTML = `<p><b>${solver === "w" ? "Beyaz" : "Siyah"} oynuyor ve kazanıyor.</b> <span class="mute small">Puan ~${esc(p.r)}</span></p><div>${tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div><div id="pfb" class="fb info">Önce rakibin son hamlesine bak. Şahlar, almalar, tehditler. Sonra hattın tamamını kafanda bitir.</div><div class="btns"><button class="btn sm" id="ph" type="button">İpucu</button><button class="btn sm" id="ps" type="button">Çözümü göster</button><button class="btn sm" id="pw" type="button" hidden>Neden işe yarıyor?</button><button class="btn sm" id="pwm" type="button" hidden>Benim hamlem neden olmadı?</button><button class="btn pri" id="pn" type="button" hidden>Sonraki</button><a class="btn sm" href="https://lichess.org/training/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">Lichess'te aç</a></div><div id="pwhy" class="note coach-out" hidden></div>`;
     const fb = (cls, t) => { const el = $("#pfb", host); if (el) { el.className = "fb " + cls; el.textContent = t; } caption(t); };
     setBoard({ chess: ch, orient: solver, movable: null, last: null });
     caption("Rakibin hamlesi oynanıyor…");
@@ -217,7 +217,7 @@ function puzzleSession(host, list, { title, sub, onFinish, explainSrc } = {}) {
       finished = true; B.movable = null; drawBoard(); caption(idx + 1 < list.length ? "Bulmaca bitti. Sonraki'ye geç." : "Son bulmaca bitti.");
       results[idx] = solvedClean; srsMark(S.srs, p.id, solvedClean);
       $("#pn", host).hidden = false; $("#ph", host).hidden = true; $("#ps", host).hidden = true;
-      if (sampleFn) $("#pw", host).hidden = false;
+      if (aiReady()) { $("#pw", host).hidden = false; if (wrongs.length) $("#pwm", host).hidden = false; }
       $("#pn", host).focus();
     };
     B.onMove = async (from, to, legal) => {
@@ -234,6 +234,7 @@ function puzzleSession(host, list, { title, sub, onFinish, explainSrc } = {}) {
         play(p.moves[step]); step++; B.movable = solver; drawBoard(); updateTurn();
       } else {
         ch.undo(); mistakes++; shake(); drawBoard();
+        if (!missFen || missFen === ch.fen()) { missFen = ch.fen(); if (!wrongs.includes(m.san) && wrongs.length < 3) wrongs.push(m.san); }
         fb("no", mistakes === 1 ? "Bu değil. Rakibin en iyi cevabı ne olurdu? Tekrar dene." : "Yine değil. İpucuna bakabilirsin.");
       }
     };
@@ -246,6 +247,7 @@ function puzzleSession(host, list, { title, sub, onFinish, explainSrc } = {}) {
     };
     $("#pn", host).onclick = () => { idx++; run(); };
     $("#pw", host).onclick = () => explainPuzzle(p, $("#pwhy", host));
+    $("#pwm", host).onclick = () => explainPuzzleMiss(p, missFen, wrongs, $("#pwhy", host));
   }
   run();
 }
@@ -253,14 +255,147 @@ function puzzleSession(host, list, { title, sub, onFinish, explainSrc } = {}) {
 // ================= Claude: açıklama ve koç =================
 let sampleFn = null;
 async function initSample() { try { if (window.claude && window.claude.use) { sampleFn = await window.claude.use("sample"); } } catch (e) { sampleFn = null; } if (sampleFn && location.hash === "#koc") route(); }
+// Kendi API anahtarınla (yalnızca bu tarayıcıda saklanır, yedeğe ve koda girmez)
+const AIKEY = "tal-akademisi-apikey", AIMODEL = "tal-akademisi-model";
+const MODELS = [["claude-opus-5-5", "Claude Opus 5.5 · en iyi açıklama (önerilen)"], ["claude-sonnet-5-5", "Claude Sonnet 5.5 · yaklaşık yarı fiyat"], ["claude-haiku-5-5", "Claude Haiku 5.5 · çok ucuz, daha yüzeysel"]];
+function lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+function apiKey() { return lsGet(AIKEY); }
+function apiModel() { const m = lsGet(AIMODEL); return MODELS.some(x => x[0] === m) ? m : MODELS[0][0]; }
+function aiReady() { return !!sampleFn || !!apiKey(); }
+let sdkP = null;
+function loadSdk() {
+  return sdkP ||= new Promise((res, rej) => {
+    if (window.Anthropic) return res(window.Anthropic);
+    const s = document.createElement("script"); s.src = "vendor/anthropic-sdk.js";
+    s.onload = () => window.Anthropic ? res(window.Anthropic) : rej(Object.assign(new Error("sdk"), { code: "sdk" }));
+    s.onerror = () => { sdkP = null; rej(Object.assign(new Error("sdk"), { code: "sdk" })); };
+    document.head.appendChild(s);
+  });
+}
+async function aiText(prompt, onText) {
+  if (sampleFn) { const r = await sampleFn(prompt, { onText: ({ text }) => onText && onText(text) }); return r.text; }
+  const key = apiKey(); if (!key) throw Object.assign(new Error("no key"), { code: "no_key" });
+  const Anthropic = await loadSdk();
+  const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
+  const model = apiModel();
+  const params = { model, max_tokens: 16000, output_config: { effort: "high" }, messages: [{ role: "user", content: prompt }] };
+  // Opus/Sonnet: güvenlik sınıflandırıcısı reddederse sunucu aynı isteği uygun bir modelde yeniden dener
+  if (model !== "claude-haiku-5-5") { params.betas = ["server-side-fallback-2026-07-01"]; params.fallbacks = "default"; }
+  const stream = client.beta.messages.stream(params);
+  let acc = ""; stream.on("text", d => { acc += d; if (onText) onText(acc); });
+  const msg = await stream.finalMessage();
+  if (msg.stop_reason === "refusal") throw Object.assign(new Error("refusal"), { code: "refusal" });
+  return msg.content.filter(b => b.type === "text").map(b => b.text).join("");
+}
+async function aiJson(prompt) {
+  if (sampleFn) return sampleFn.json(prompt, { modelTier: "complex" });
+  const t = await aiText(prompt);
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a < 0 || b <= a) throw Object.assign(new Error("json"), { code: "json" });
+  return JSON.parse(t.slice(a, b + 1));
+}
+function aiError(e) {
+  const A = window.Anthropic, c = e && e.code;
+  if (c === "no_key") return "Koç için önce Koç sayfasında API anahtarını gir.";
+  if (c === "rate_limited") return "Koç şu an yoğun, biraz sonra tekrar dene.";
+  if (c === "refusal") return "Claude bu isteği yanıtlamadı. Tekrar dene.";
+  if (c === "sdk") return "Koç dosyası yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.";
+  if (c === "json") return "Koçun cevabı okunamadı. Tekrar dene.";
+  if (A) {
+    if (e instanceof A.AuthenticationError) return "API anahtarı geçersiz. Koç sayfasında anahtarı kontrol et.";
+    if (e instanceof A.PermissionDeniedError) return "Bu anahtarın seçili modele erişimi yok. Koç sayfasından başka model seç.";
+    if (e instanceof A.RateLimitError) return "Çok sık istek gönderildi. Biraz bekleyip tekrar dene.";
+    if (e instanceof A.PaymentRequiredError || e instanceof A.BadRequestError) return "İstek reddedildi. Anthropic Console'da kredi bakiyeni kontrol et. (" + String(e.message || "").slice(0, 160) + ")";
+    if (e instanceof A.APIConnectionError) return "Claude'a bağlanılamadı. İnternet bağlantını kontrol et.";
+    if (e instanceof A.APIError) return "Claude hatası: " + String(e.message || "").slice(0, 160);
+  }
+  return "Koça ulaşılamadı. Tekrar dene.";
+}
+const noAiHint = () => `<p class="small mute">Koçun açıklaması için <a href="#koc">Koç sayfasında</a> API anahtarını gir.</p>`;
+
+// Hamle hakkında chess.js ile kesin bilgiler: koç bunlara dayanır, uydurmaz
+const PV = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, PN = { p: "piyon", n: "at", b: "fil", r: "kale", q: "vezir", k: "şah" };
+function matBal(ch) { let w = 0, b = 0; ch.board().forEach(r => r.forEach(x => { if (x) x.color === "w" ? w += PV[x.type] : b += PV[x.type]; })); return w - b; }
+function moveFacts(fen, san) {
+  const ch = new Chess(fen); const me = ch.turn(); const m = ch.move(san, { sloppy: true }); if (!m) return `${san}: bu konumda yasal değil.`;
+  const sign = me === "w" ? 1 : -1, base = matBal(new Chess(fen)) * sign;
+  const out = [];
+  if (ch.in_checkmate()) return `${m.san}: MAT.`;
+  out.push(`${m.san}${m.captured ? ` (${PN[m.captured]} alıyor)` : ""}${ch.in_check() ? " (şah çekiyor)" : ""}.`);
+  const replies = ch.moves({ verbose: true });
+  const mates = replies.filter(r => { ch.move(r); const x = ch.in_checkmate(); ch.undo(); return x; }).map(r => r.san);
+  if (mates.length) out.push(`Bu hamleden sonra rakip mat ediyor: ${mates.join(", ")}.`);
+  // rakibin almaları: geri alınabiliyor mu?
+  const caps = [];
+  for (const r of replies.filter(r => r.captured)) {
+    ch.move(r);
+    const back = ch.moves({ verbose: true }).filter(x => x.to === r.to && x.captured);
+    const net = PV[r.captured] - (back.length ? PV[r.piece] : 0);
+    caps.push({ san: r.san, net, txt: `${r.san} (${PN[r.captured]} alır${back.length ? `; geri alma var: ${back.map(x => x.san).slice(0, 2).join(", ")}` : "; geri alınamaz"})` });
+    ch.undo();
+  }
+  caps.sort((a, b) => b.net - a.net);
+  if (caps.length) out.push(`Rakibin alabileceği taşlar: ${caps.slice(0, 4).map(c => c.txt).join("; ")}.`);
+  else out.push("Rakibin hemen alabileceği bir taş yok.");
+  const checks = replies.filter(r => r.san.includes("+") && !r.captured).map(r => r.san);
+  if (checks.length) out.push(`Rakibin şah çekebileceği hamleler: ${checks.slice(0, 5).join(", ")}.`);
+  const worst = caps.length ? caps[0].net : 0;
+  if (worst >= 2) out.push(`Basit alma hesabıyla rakip ${caps[0].san} ile yaklaşık ${worst} puanlık materyal kazanır (ara hamleler hesaba katılmadı; bilinçli bir fedaysa karşılığını anlat).`);
+  out.push(`Hamleden sonra materyal (senin açından): ${base + (m.captured ? PV[m.captured] : 0) >= 0 ? "+" : ""}${base + (m.captured ? PV[m.captured] : 0)}.`);
+  return out.join(" ");
+}
+const COACH_RULES = `Kurallar: Satranç motoru kullanmıyorsun. Aşağıdaki "kesin bilgiler" chess.js ile hesaplandı, doğrudur; onlara dayan. Hesaplayamadığın varyantı kesinmiş gibi yazma, emin değilsen "muhtemelen" de. Hamleleri SAN ile yaz ve yalnızca bu konumda yasal hamleleri kullan. Öğrencinin hamlesi de iyi bir alternatifse bunu açıkça söyle; ustanın hamlesi her zaman tek doğru değildir. 6-9 kısa cümle yaz. Başlık, liste ya da markdown kullanma.`;
+async function explainGuess(g, target, wrong, out) {
+  out.hidden = false; out.textContent = "Koç düşünüyor… (yarım dakika kadar sürebilir)";
+  const before = new Chess(); for (let i = 0; i < target; i++) before.move(g.moves[i]);
+  const fen = before.fen(), hero = g.hero === "w" ? "Beyaz" : "Siyah", name = g.kind === "tal" ? "Tal" : g.kind === "morphy" ? "Morphy" : "usta";
+  const num = i => `${Math.floor(i / 2) + 1}${i % 2 ? "..." : "."}`;
+  const cont = g.moves.slice(target, target + 8).map((s, k) => num(target + k) + s).join(" ");
+  const prompt = `Sen Türkçe konuşan, Morphy ve Tal tarzı saldırı satrancı öğreten bir koçsun. Öğrencin chess.com rapid 1450 civarında.
+Öğrenci ünlü bir oyunda "ustanın hamlesini bul" alıştırması yapıyor. Oyun: ${g.white} – ${g.black}, ${g.year} (${g.opening}). Öğrenci ${hero} tarafında, ${name}'nin yerinde.
+Konum (FEN): ${fen}
+Tahta (büyük harf beyaz, küçük harf siyah; ${hero} oynayacak):
+${before.ascii()}
+Son oynanan hamle: ${target > 0 ? num(target - 1) + g.moves[target - 1] : "yok"}
+Öğrencinin denediği hamle(ler): ${wrong.join(", ")}
+${name === "usta" ? "Ustanın" : name + "'nin"} oynadığı hamle: ${g.moves[target]}. Oyunun devamı: ${cont}
+Bu an için ders notu: ${g.notes[target] || "yok"}
+
+Kesin bilgiler:
+${wrong.map(w => "- Öğrenci " + moveFacts(fen, w)).join("\n")}
+- Usta ${moveFacts(fen, g.moves[target])}
+
+Görev: Önce öğrencinin hamlesini değerlendir: taş mı kaybediyor, mat mı yiyor, bir tehdidi mi kaçırıyor, yoksa makul bir alternatif mi? Bunu açıkça söyle ve somut hamlelerle göster. Sonra ustanın hamlesinin neyi başardığını ve neden daha güçlü olduğunu anlat. Son cümlede öğrencinin bir dahaki sefere bakması gereken tek işareti söyle.
+${COACH_RULES}`;
+  try { const t = await aiText(prompt, x => { out.textContent = x; }); out.textContent = t; }
+  catch (e) { out.textContent = aiError(e); }
+}
+async function explainPuzzleMiss(p, fenAtMove, wrong, out) {
+  out.hidden = false; out.textContent = "Koç düşünüyor… (yarım dakika kadar sürebilir)";
+  const san = solutionSan(p); const pos = new Chess(fenAtMove);
+  const prompt = `Sen Türkçe konuşan, saldırı satrancı öğreten bir koçsun. Öğrencin chess.com rapid 1450 civarında.
+Bulmacada öğrenci yanlış hamle yaptı. Konum (FEN): ${fenAtMove}
+Tahta (büyük harf beyaz, küçük harf siyah; ${pos.turn() === "w" ? "Beyaz" : "Siyah"} oynayacak):
+${pos.ascii()}
+Bulmacanın tam çözümü (ilk hamle rakibin): ${san.join(" ")}
+Öğrencinin denediği hamle(ler): ${wrong.join(", ")}
+Lichess temaları: ${(p.th || []).join(", ")}
+
+Kesin bilgiler:
+${wrong.map(w => "- Öğrenci " + moveFacts(fenAtMove, w)).join("\n")}
+
+Görev: Öğrencinin hamlesinin neden işe yaramadığını anlat: rakibin en iyi cevabı ne, hangi tehdit ya da kazanç kaçtı? Sonra doğru hamlenin fikrini anlat. Son cümlede bu kalıbı tanımak için tek işareti söyle.
+${COACH_RULES}`;
+  try { const t = await aiText(prompt, x => { out.textContent = x; }); out.textContent = t; }
+  catch (e) { out.textContent = aiError(e); }
+}
 function solutionSan(p) { const ch = new Chess(p.fen); return p.moves.map(u => ch.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); }
 async function explainPuzzle(p, out) {
-  if (!sampleFn) return;
   out.hidden = false; out.textContent = "Koç düşünüyor…";
   const san = solutionSan(p);
   const prompt = `Sen Mikhail Tal tarzı saldırgan satranç öğreten Türkçe konuşan bir koçsun. Öğrencin chess.com rapid 1450 civarında.\nBulmaca konumu (FEN): ${p.fen}\nİlk hamle rakibin hamlesi: ${san[0]}\nÇözüm (öğrencinin ve rakibin hamleleri sırayla): ${san.slice(1).join(" ")}\nLichess temaları: ${(p.th || []).join(", ")}\n\nBu çözümün NEDEN işe yaradığını 4-6 kısa cümleyle anlat: hangi saldırı motifi, rakibin hangi taşı aşırı yüklü ya da savunmasız, rakip neden kurtulamıyor ve öğrencinin bir sonraki oyunda bu kalıbı tanıması için hangi işarete bakması gerektiği. Çözümdeki hamlelerin dışında yeni hamle uydurma. Başlık ya da markdown kullanma.`;
-  try { const r = await sampleFn(prompt, { onText: ({ text }) => { out.textContent = text; } }); out.textContent = r.text; }
-  catch (e) { out.textContent = e && e.code === "rate_limited" ? "Koç şu an yoğun, biraz sonra tekrar dene." : "Koça ulaşılamadı."; }
+  try { const t = await aiText(prompt, x => { out.textContent = x; }); out.textContent = t; }
+  catch (e) { out.textContent = aiError(e); }
 }
 
 // ================= Görünümler =================
@@ -486,24 +621,30 @@ function viewGame(id, guessMode, onDone) {
     }
     const target = g.guess[gi]; const ch = posAt(target); const h = ch.history({ verbose: true }), lm = h[h.length - 1];
     const ctx = g.notes[target - 1] || "";
-    pan.innerHTML = `<p class="small mute">Kritik an ${gi + 1}/${g.guess.length} · ${Math.floor(target / 2) + 1}. hamle</p><h3>${g.hero === "w" ? "Beyaz" : "Siyah"} burada ne oynadı?</h3>${ctx ? `<div class="note">Son hamle: ${esc(ctx)}</div>` : ""}<div id="gfb" class="fb info">Önce Tal Kontrolü: şahlar, almalar, tehditler. Sonra hamleni yap.</div><div class="btns"><button class="btn sm" id="gskip" type="button">Cevabı göster</button><button class="btn pri" id="gnext" type="button" hidden>Sonraki an</button></div><div class="note" id="gans" hidden></div>`;
+    pan.innerHTML = `<p class="small mute">Kritik an ${gi + 1}/${g.guess.length} · ${Math.floor(target / 2) + 1}. hamle</p><h3>${g.hero === "w" ? "Beyaz" : "Siyah"} burada ne oynadı?</h3>${ctx ? `<div class="note">Son hamle: ${esc(ctx)}</div>` : ""}<div id="gfb" class="fb info">Önce Tal Kontrolü: şahlar, almalar, tehditler. Sonra hamleni yap.</div><div class="btns"><button class="btn sm" id="gskip" type="button">Cevabı göster</button><button class="btn pri" id="gnext" type="button" hidden>Sonraki an</button><button class="btn" id="gask" type="button" hidden></button></div><div class="note" id="gans" hidden></div><div id="ghint"></div><div class="note coach-out" id="gwhy" hidden></div>`;
     setBoard({ chess: ch, orient: g.hero, movable: g.hero, last: lm ? [lm.from, lm.to] : null });
-    let tries = 0, over = false;
+    let tries = 0, over = false; const wrong = [];
     const reveal = ok => {
       over = true; B.movable = null;
       const real = ch.move(g.moves[target]); B.last = [real.from, real.to]; B.marks = { [real.to]: "good" }; drawBoard(); updateTurn();
       (S.guesses[g.id] ||= {})[target] = ok; save();
       $("#gans", pan).hidden = false; $("#gans", pan).textContent = g.notes[target] || ("Oynanan: " + g.moves[target]);
-      $("#gnext", pan).hidden = false; $("#gskip", pan).hidden = true; $("#gnext", pan).focus();
+      $("#gnext", pan).hidden = false; $("#gskip", pan).hidden = true;
+      if (wrong.length) {
+        if (aiReady()) { $("#gask", pan).hidden = false; $("#gask", pan).textContent = `Koça sor: neden ${wrong[wrong.length - 1]} değil de ${g.moves[target]}?`; }
+        else $("#ghint", pan).innerHTML = noAiHint();
+      }
+      $("#gnext", pan).focus();
     };
     B.onMove = (from, to) => {
       if (over || my !== token) return;
       const m = ch.move({ from, to, promotion: "q" }); const san = m.san; ch.undo();
       if (san === g.moves[target]) { $("#gfb", pan).className = "fb ok"; $("#gfb", pan).textContent = tries ? `Buldun: ${san}` : `Tam isabet! ${san}`; caption($("#gfb", pan).textContent); reveal(tries === 0); }
-      else { tries++; shake(); $("#gfb", pan).className = "fb no"; $("#gfb", pan).textContent = `${san} oynanmadı. ${tries < 2 ? "Bir daha dene, daha sert düşün." : "Son hakkın."}`; caption($("#gfb", pan).textContent); if (tries >= 3) reveal(false); }
+      else { tries++; shake(); if (!wrong.includes(san)) wrong.push(san); $("#gfb", pan).className = "fb no"; $("#gfb", pan).textContent = `${san} oynanmadı. ${tries < 2 ? "Bir daha dene, daha sert düşün." : "Son hakkın."}`; caption($("#gfb", pan).textContent); if (tries >= 3) reveal(false); }
     };
     $("#gskip", pan).onclick = () => { if (!over) { $("#gfb", pan).className = "fb info"; $("#gfb", pan).textContent = "Cevap:"; reveal(false); } };
     $("#gnext", pan).onclick = () => { gi++; nextGuess(); };
+    $("#gask", pan).onclick = () => { $("#gask", pan).disabled = true; explainGuess(g, target, wrong, $("#gwhy", pan)).finally(() => { const b = $("#gask", pan); if (b) b.disabled = false; }); };
   }
   mode === "guess" ? startGuess() : watch(0);
 }
@@ -512,10 +653,12 @@ function viewGame(id, guessMode, onDone) {
 let coachGame = null;
 function viewCoach() {
   show(`<div class="stack-v"><div><h2>Koç: oyununu analiz et</h2><p>chess.com'da bir oyunu aç, <b>Paylaş → PGN</b> ile kopyala ve buraya yapıştır. Koç kaçırdığın saldırıları, taş hatalarını ve doğru ya da yanlış fedaları Türkçe anlatır.</p></div>
+  <div class="panel" id="aiset"></div>
   <div class="panel"><label for="pgn">PGN</label><textarea id="pgn" placeholder="[Event &quot;Live Chess&quot;] ... 1. e4 e5 2. Nf3 ...">${esc(coachGame ? coachGame.pgn : "")}</textarea>
   <div class="form" style="margin-top:10px"><div><label for="pcol">Ben hangi renktim?</label><select id="pcol"><option value="w">Beyaz</option><option value="b">Siyah</option></select></div><div><button class="btn dark" id="pload" type="button" style="width:100%">Oyunu yükle</button></div></div>
   <div id="cerr"></div></div><div id="cgame"></div></div>`);
   setBoard({ chess: new Chess(), orient: "w", movable: null }); caption("Oyun yüklenince tahtada gezebilirsin.");
+  renderAiSettings($("#aiset"));
   if (coachGame) { $("#pcol").value = coachGame.color; renderCoachGame(); }
   $("#pload").onclick = () => {
     const txt = $("#pgn").value.trim(); const ch = new Chess();
@@ -525,10 +668,29 @@ function viewCoach() {
     coachGame = { pgn: txt, color, moves: ch.history(), header: h, result: null }; renderCoachGame();
   };
 }
+function renderAiSettings(el) {
+  if (sampleFn) { el.innerHTML = `<h3>Koç ayarları</h3><p class="small">Bu sayfa claude.ai'de açık: koç Claude hesabınla çalışıyor, anahtar gerekmez.</p>`; return; }
+  const key = apiKey(), model = apiModel();
+  el.innerHTML = `<h3>Koç ayarları</h3>
+  <p class="small">Koç, senin Anthropic API anahtarınla Claude'a bağlanır. Anahtar <b>yalnızca bu tarayıcıda</b> saklanır; sitenin koduna, GitHub'a ve yedek dosyasına girmez. Kullanım Anthropic Console'daki kredinden düşer.</p>
+  ${key ? `<div class="fb ok">Anahtar kayıtlı: ${esc(key.slice(0, 10))}…${esc(key.slice(-4))}</div>` : ""}
+  <div class="form" style="margin-top:10px"><div><label for="aikey">${key ? "Yeni anahtar" : "API anahtarı"}</label><input type="password" id="aikey" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."></div>
+  <div><label for="aimodel">Model</label><select id="aimodel">${MODELS.map(([id, n]) => `<option value="${id}" ${id === model ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div></div>
+  <div class="btns"><button class="btn dark" id="aisave" type="button">Kaydet</button>${key ? `<button class="btn" id="aidel" type="button">Anahtarı sil</button>` : ""}<a class="btn sm" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anahtar al</a></div><div id="aimsg"></div>`;
+  $("#aimodel", el).onchange = e => { try { localStorage.setItem(AIMODEL, e.target.value); } catch (x) {} $("#aimsg", el).innerHTML = `<div class="fb ok">Model kaydedildi.</div>`; };
+  $("#aisave", el).onclick = () => {
+    const v = $("#aikey", el).value.trim();
+    if (!v) { if (key) { $("#aimsg", el).innerHTML = `<div class="fb ok">Ayarlar kaydedildi.</div>`; return; } $("#aikey", el).focus(); return; }
+    if (!/^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(v)) { $("#aimsg", el).innerHTML = `<div class="fb no">Bu bir Anthropic API anahtarına benzemiyor. "sk-ant-" ile başlamalı.</div>`; return; }
+    try { localStorage.setItem(AIKEY, v); localStorage.setItem(AIMODEL, $("#aimodel", el).value); } catch (x) {}
+    renderAiSettings(el); if (coachGame) renderCoachGame();
+  };
+  const del = $("#aidel", el); if (del) del.onclick = () => { if (!confirm("API anahtarı bu tarayıcıdan silinsin mi?")) return; try { localStorage.removeItem(AIKEY); } catch (x) {} renderAiSettings(el); if (coachGame) renderCoachGame(); };
+}
 function renderCoachGame() {
   const cg = coachGame, el = $("#cgame"); let ply = cg.moves.length;
   const posAt = n => { const ch = new Chess(); for (let i = 0; i < n; i++) ch.move(cg.moves[i]); return ch; };
-  el.innerHTML = `<div class="panel"><h3>${esc(cg.header.White || "Beyaz")} – ${esc(cg.header.Black || "Siyah")} ${esc(cg.header.Result || "")}</h3><div class="moves" id="cmv" style="margin-top:10px"></div><div class="btns"><button class="btn" id="cb" type="button">← Geri</button><button class="btn" id="cf" type="button">İleri →</button>${sampleFn ? `<button class="btn pri" id="cask" type="button">Koça sor</button>` : ""}</div>${sampleFn ? "" : `<p class="small mute">Koç bu görünümde kullanılamıyor. Sayfayı claude.ai'de açınca çalışır. Bu arada oyunu tahtada gezip hatalarını Hata Günlüğü'ne yazabilirsin.</p>`}<div id="cout"></div></div>`;
+  el.innerHTML = `<div class="panel"><h3>${esc(cg.header.White || "Beyaz")} – ${esc(cg.header.Black || "Siyah")} ${esc(cg.header.Result || "")}</h3><div class="moves" id="cmv" style="margin-top:10px"></div><div class="btns"><button class="btn" id="cb" type="button">← Geri</button><button class="btn" id="cf" type="button">İleri →</button>${aiReady() ? `<button class="btn pri" id="cask" type="button">Koça sor</button>` : ""}</div>${aiReady() ? "" : `<p class="small mute">Koçun yorumu için yukarıdaki Koç ayarları'na API anahtarını gir. Bu arada oyunu tahtada gezip hatalarını Hata Günlüğü'ne yazabilirsin.</p>`}<div id="cout"></div></div>`;
   const draw = () => {
     const ch = posAt(ply), h = ch.history({ verbose: true }), lm = h[h.length - 1];
     setBoard({ chess: ch, orient: cg.color, movable: null, last: lm ? [lm.from, lm.to] : null });
@@ -550,9 +712,9 @@ async function askCoach(goto) {
   cg.moves.forEach((s, i) => { const m = ch.move(s); let w = 0, b = 0; ch.board().forEach(r => r.forEach(x => { if (x) x.color === "w" ? w += VAL[x.type] : b += VAL[x.type]; })); lines.push(`${i}: ${i % 2 ? Math.floor(i / 2) + 1 + "..." : Math.floor(i / 2) + 1 + "."}${s}  [materyal B-S: ${w - b}${m.captured ? ", aldı" : ""}${ch.in_check() ? ", şah" : ""}]`); });
   const prompt = `Sen Mikhail Tal tarzı saldırgan satranç öğreten Türkçe konuşan bir koçsun. Öğrencin chess.com rapid 1450 civarında, şah kanadına saldırmayı seviyor ve 1600'e çıkmak istiyor. Öğrenci ${cg.color === "w" ? "BEYAZ" : "SİYAH"} taşlarla oynadı. Motorun yok: emin olmadığın taktik iddialarda "muhtemelen" de, materyal bilgisine dayan.\nOyun (yarım hamle indeksi: hamle [materyal dengesi]):\n${lines.join("\n")}\nSonuç: ${cg.header.Result || "?"}\n\nYalnızca şu JSON'u döndür: {"ozet": "2-3 cümle genel değerlendirme", "anlar": [{"ply": <yarım hamle indeksi, o anda oynanan hamle>, "baslik": "kısa başlık", "yorum": "2-3 cümle: ne oldu, neden önemli", "oneri": "<o hamle yerine düşünülmesi gereken hamle, SAN biçiminde, yoksa boş metin>"}], "dersler": ["somut ders 1", "somut ders 2", "somut ders 3"]}. En fazla 6 an seç. Öncelik: öğrencinin kaçırdığı saldırı fırsatları, yaptığı taş hataları, rakibin tehditlerini görmediği anlar, doğru ya da yanlış fedalar.`;
   try {
-    const v = await sampleFn.json(prompt, { modelTier: "complex" });
+    const v = await aiJson(prompt);
     cg.result = v; renderCoachResult(goto);
-  } catch (e) { out.innerHTML = `<div class="fb no">${e && e.code === "rate_limited" ? "Koç şu an yoğun. Biraz sonra tekrar dene." : "Koçtan yanıt alınamadı. Tekrar dene."}</div>`; }
+  } catch (e) { out.innerHTML = `<div class="fb no">${esc(aiError(e))}</div>`; }
   const b = $("#cask"); if (b) b.disabled = false;
 }
 function renderCoachResult(goto) {
